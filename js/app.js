@@ -4,7 +4,7 @@
 function renderData() {
   renderDashboard();
   renderHistory();
-  renderGames();
+  renderHealth();
   refreshIcons();
 }
 
@@ -29,6 +29,7 @@ async function setPhase(phase) {
     await DB.put('settings', { key: 'phase', value: phase });
     state.phase = phase;
     renderPhase();
+    renderHealth();
     refreshIcons();
     toast(`Fase alterada: ${PHASES[phase].label}`);
   } catch (err) {
@@ -113,8 +114,6 @@ function bindEvents() {
   });
   $('btnMore').addEventListener('click', () => { state.limit += 20; renderHistory(); });
 
-  bindGameEvents();
-
   $('btnExport').addEventListener('click', exportJSON);
   $('btnImport').addEventListener('click', () => $('fileImport').click());
   $('fileImport').addEventListener('change', async (e) => {
@@ -131,7 +130,7 @@ function bindEvents() {
     if (today === state.today) return;
     if ($('fDate').value === state.today && !state.editingId) $('fDate').value = today;
     $('fDate').max = today;
-    rollGameDates(today);
+    rollHealthDates(state.today, today);
     state.today = today;
     state.selectedDay = null;
     renderData();
@@ -158,10 +157,11 @@ async function init() {
     $('storageWarning').hidden = false;
   }
   bindEvents();
+  bindHealthEvents();
   renderPlaceholders();
   renderTypeTabs();
   resetForm();
-  resetGames();
+  setupHealth();
   renderPhase();
   showView(location.hash.slice(1) || 'dashboard');
   renderData();

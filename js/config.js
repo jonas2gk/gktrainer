@@ -3,7 +3,8 @@
 /* ================= Configuração ================= */
 const DB_NAME = 'GK Trainer_DB';
 const DB_VERSION = 2;
-const STORES = ['workouts', 'daily', 'settings', 'matches', 'takers'];
+const HEALTH_STORES = ['pain', 'sleep', 'mobility', 'rehab'];
+const STORES = ['workouts', 'daily', 'settings', ...HEALTH_STORES];
 
 const PHASES = {
   offseason: { label: 'Fora de Temporada', short: 'Off-season', icon: 'sun',
@@ -29,10 +30,10 @@ const TYPES = {
 const VIEWS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Início', icon: 'layout-dashboard' },
   { id: 'treinos', label: 'Treinos', short: 'Treinos', icon: 'dumbbell' },
-  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list' },
-  { id: 'saude', label: 'Saúde & Lesões', short: 'Saúde', icon: 'heart-pulse',
-    desc: 'Acompanhamento físico, dor e retorno ao jogo.',
-    modules: ['Diário de dor', 'Protocolo de retorno', 'Sono e recuperação', 'Testes de mobilidade'] },
+  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list',
+    desc: 'Registro de partidas e desempenho do goleiro.',
+    modules: ['Ficha da partida', 'Defesas e gols sofridos', 'Mapa de finalizações', 'Estudo de cobradores de pênalti'] },
+  { id: 'saude', label: 'Saúde & Lesões', short: 'Saúde', icon: 'heart-pulse' },
   { id: 'nutricao', label: 'Nutrição', short: 'Nutrição', icon: 'apple',
     desc: 'Hidratação, suplementação e rotina alimentar.',
     modules: ['Controle de água', 'Suplementos', 'Refeições de dia de jogo', 'Histórico corporal'] },
@@ -47,3 +48,40 @@ const CHECK_ITEMS = [
   { key: 'creatine', label: 'Creatina', icon: 'pill' },
   { key: 'water', label: 'Água', icon: 'droplets' }
 ];
+
+/* ================= Saúde & Lesões ================= */
+const HEALTH_TABS = [
+  { id: 'dor', label: 'Diário de dor', short: 'Dor', icon: 'activity' },
+  { id: 'retorno', label: 'Protocolo de retorno', short: 'Retorno', icon: 'route' },
+  { id: 'sono', label: 'Sono e recuperação', short: 'Sono', icon: 'moon' },
+  { id: 'testes', label: 'Testes de mobilidade', short: 'Testes', icon: 'ruler' }
+];
+
+const BODY_REGIONS = ['Adutor / virilha', 'Quadril', 'Posterior de coxa', 'Quadríceps', 'Joelho', 'Panturrilha',
+  'Tornozelo / pé', 'Lombar', 'Pescoço', 'Ombro', 'Cotovelo', 'Punho', 'Mão / dedos', 'Outro'];
+const BODY_SIDES = ['Esquerdo', 'Direito', 'Ambos', 'Central'];
+const PAIN_MOMENTS = ['Ao acordar', 'Em repouso', 'Durante o treino/jogo', 'Depois do treino/jogo'];
+
+/* Etapas genéricas: servem de roteiro e não substituem o plano do profissional de saúde */
+const REHAB_STAGES = [
+  { name: 'Proteção e controle da dor', criteria: ['Avaliação com médico ou fisioterapeuta', 'Dor em repouso controlada', 'Inchaço estável ou em queda', 'Atividades do dia a dia sem piora'] },
+  { name: 'Mobilidade e força', criteria: ['Amplitude de movimento próxima à do lado saudável', 'Exercícios de força sem dor relevante', 'Equilíbrio em um apoio sem compensar', 'Sem piora no dia seguinte'] },
+  { name: 'Corrida e agilidade', criteria: ['Corrida contínua sem dor', 'Aceleração e frenagem', 'Deslocamentos laterais e mudanças de direção', 'Saltos com aterrissagem controlada'] },
+  { name: 'Gestos de goleiro', criteria: ['Posição base e deslocamentos no gol', 'Quedas e levantadas', 'Cruz e espacato progressivos', 'Reposição com mãos e pés'] },
+  { name: 'Treino com o grupo', criteria: ['Treino coletivo completo', 'Reação a finalizações em intensidade de jogo', 'Sem dor ou inchaço nas 24 h seguintes', 'Confiança para executar todos os gestos'] },
+  { name: 'Retorno ao jogo', criteria: ['Liberação do médico ou fisioterapeuta', 'Força e testes comparáveis ao lado saudável', 'Plano de minutos para os primeiros jogos'] }
+];
+
+/* better: 'up' = quanto maior, melhor; 'down' = quanto menor, melhor */
+const MOBILITY_TESTS = {
+  ankle: { label: 'Dorsiflexão do tornozelo', unit: 'cm', sides: true, better: 'up', min: 0, max: 40,
+    how: 'Joelho na parede com o calcanhar no chão: maior distância do dedão até a parede.' },
+  split: { label: 'Abertura lateral (espacato)', unit: 'cm', sides: false, better: 'down', min: 0, max: 150,
+    how: 'Distância do quadril até o chão na maior abertura sem dor. Zero é o espacato completo.' },
+  reach: { label: 'Sentar e alcançar', unit: 'cm', sides: false, better: 'up', min: -50, max: 60,
+    how: 'Sentado, pernas estendidas: centímetros além (+) ou antes (−) da ponta dos pés.' },
+  hip: { label: 'Rotação interna do quadril', unit: '°', sides: true, better: 'up', min: 0, max: 90,
+    how: 'Sentado, quadril e joelho a 90°: ângulo alcançado sem tirar o quadril do banco.' },
+  shoulder: { label: 'Flexão de ombro', unit: '°', sides: true, better: 'up', min: 0, max: 220,
+    how: 'Deitado, lombar apoiada: ângulo do braço elevado acima da cabeça.' }
+};

@@ -222,164 +222,127 @@
       </div>
     </section>
 
-    <!-- JOGOS & SCOUT -->
-    <section id="view-jogos" class="view space-y-4" hidden>
-      <div id="gameTabs" role="group" aria-label="Seções de Jogos e Scout" class="grid grid-cols-4 gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1"></div>
+    <!-- SAÚDE & LESÕES -->
+    <section id="view-saude" class="view space-y-4" hidden>
+      <div id="healthSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      <div id="healthTabs" role="tablist" aria-label="Seções de saúde" class="grid grid-cols-4 gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1"></div>
 
-      <!-- Ficha da partida -->
-      <div id="panel-matches" class="space-y-4">
-        <div id="matchStats" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
-        <div class="grid gap-4 lg:grid-cols-5 items-start">
-          <form id="matchForm" class="card lg:col-span-2 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 id="matchFormTitle" class="font-bold">Nova partida</h2>
-              <button id="btnCancelMatch" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
-            </div>
-            <div><label class="label" for="mOpponent">Adversário</label><input id="mOpponent" class="field" type="text" maxlength="60" required autocomplete="off"></div>
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label" for="mDate">Data</label><input id="mDate" class="field" type="date" required></div>
-              <div><label class="label" for="mVenue">Mando</label><select id="mVenue" class="field"></select></div>
-            </div>
-            <div><label class="label" for="mCompetition">Competição</label><input id="mCompetition" class="field" type="text" maxlength="60" placeholder="Opcional"></div>
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label" for="mFor">Gols da sua equipe</label><input id="mFor" class="field" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—"></div>
-              <div><label class="label" for="mAgainst">Gols do adversário</label><input id="mAgainst" class="field" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—"></div>
-              <div><label class="label" for="mMinutes">Minutos em quadra</label><input id="mMinutes" class="field" type="number" min="0" max="120" step="1" inputmode="numeric" placeholder="Opcional"></div>
-              <div><label class="label" for="mRating">Sua nota (0 a 10)</label><input id="mRating" class="field" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="Opcional"></div>
-            </div>
-            <div><label class="label" for="mNotes">Diário do jogo</label><textarea id="mNotes" class="field" rows="3" maxlength="2000" placeholder="O que funcionou, o que ajustar…"></textarea></div>
-            <button id="btnSaveMatch" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Salvar partida</button>
-          </form>
-          <div class="card lg:col-span-3">
-            <h2 class="font-bold mb-3">Partidas</h2>
-            <ul id="matchList" class="space-y-3"></ul>
+      <!-- Diário de dor -->
+      <div id="health-dor" role="tabpanel" class="health-panel grid gap-4 lg:grid-cols-5 items-start">
+        <form id="painForm" class="card lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="painFormTitle" class="font-bold">Registrar dor</h2>
+            <button id="btnCancelPain" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
           </div>
-        </div>
-      </div>
-
-      <!-- Defesas e gols sofridos -->
-      <div id="panel-scout" class="space-y-4" hidden>
-        <div id="scoutEmpty" class="card text-center text-sm text-slate-400">
-          <p>Cadastre uma partida para começar o scout.</p>
-          <button type="button" data-g="tab" data-value="matches" class="mt-3 rounded-xl bg-accent text-slate-950 font-bold px-4 py-2">Criar partida</button>
-        </div>
-        <div id="scoutBody" class="space-y-4">
-          <div class="card"><label class="label" for="scoutMatch">Partida</label><select id="scoutMatch" class="field"></select></div>
-          <div id="scoutStats" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
-          <p id="scoutWarning" hidden class="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200"></p>
-          <div class="grid gap-4 lg:grid-cols-2 items-start">
-            <form id="shotForm" class="card space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 id="shotFormTitle" class="font-bold">Nova finalização</h2>
-                <button id="btnCancelShot" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
-              </div>
-              <fieldset><legend class="label">Resultado</legend><div id="shotResults" class="grid grid-cols-4 gap-2"></div></fieldset>
-              <div class="grid grid-cols-2 gap-3">
-                <div><label class="label" for="sPeriod">Período</label><select id="sPeriod" class="field"></select></div>
-                <div><label class="label" for="sMinute">Minuto</label><input id="sMinute" class="field" type="number" min="0" max="60" step="1" inputmode="numeric" placeholder="Opcional"></div>
-                <div class="col-span-2"><label class="label" for="sSituation">Situação</label><select id="sSituation" class="field"></select></div>
-              </div>
-              <div id="sTakerWrap" hidden><label class="label" for="sTaker">Cobrador</label><select id="sTaker" class="field"></select>
-                <p class="mt-1 text-xs text-slate-500">Cadastre cobradores na aba Pênaltis. A cobrança entra no estudo dele.</p></div>
-              <div>
-                <p class="label">De onde saiu o chute (toque na quadra)</p>
-                <div id="shotCourt" class="court-wrap"></div>
-                <button id="btnClearSpot" type="button" class="mt-1 text-xs text-accent font-semibold">Limpar posição</button>
-              </div>
-              <div id="shotZoneWrap">
-                <p class="label">Onde a bola foi no gol (visão do goleiro)</p>
-                <div id="shotZones" class="goal"></div>
-              </div>
-              <div id="sSaveWrap"><label class="label" for="sBody">Recurso da defesa</label><select id="sBody" class="field"></select></div>
-              <button id="btnSaveShot" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Registrar finalização</button>
-            </form>
-            <div class="card">
-              <h2 class="font-bold mb-3">Lances da partida</h2>
-              <ul id="shotList" class="space-y-2"></ul>
-            </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="label" for="pDate">Data</label><input id="pDate" class="field" type="date" required></div>
+            <div><label class="label" for="pSide">Lado</label><select id="pSide" class="field"></select></div>
           </div>
-        </div>
-      </div>
-
-      <!-- Mapa de finalizações -->
-      <div id="panel-map" class="space-y-4" hidden>
-        <div class="card grid gap-2 sm:grid-cols-3">
-          <select id="mapMatch" class="field" aria-label="Filtrar por partida"></select>
-          <select id="mapResult" class="field" aria-label="Filtrar por resultado"></select>
-          <select id="mapSituation" class="field" aria-label="Filtrar por situação"></select>
-        </div>
-        <div class="grid gap-4 lg:grid-cols-2 items-start">
-          <article class="card">
-            <h2 class="font-bold">Origem dos chutes</h2>
-            <p id="mapCount" class="text-xs text-slate-400 mb-3"></p>
-            <div id="mapCourt" class="court-wrap"></div>
-            <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-300">
-              <span><span class="legend-dot legend-save"></span>Defesa</span>
-              <span><span class="legend-dot legend-goal"></span>Gol</span>
-              <span><span class="legend-dot legend-miss"></span>Fora ou trave</span>
-            </div>
-          </article>
-          <div class="space-y-4">
-            <article class="card">
-              <h2 class="font-bold mb-1">Zonas do gol</h2>
-              <p class="text-xs text-slate-400 mb-3">Defesas (D) e gols (G) por zona, na visão do goleiro.</p>
-              <div id="mapZones" class="goal"></div>
-            </article>
-            <article class="card">
-              <h2 class="font-bold mb-3">Aproveitamento por situação</h2>
-              <div id="mapBreakdown" class="space-y-3"></div>
-            </article>
+          <div><label class="label" for="pRegion">Região</label><select id="pRegion" class="field" required></select></div>
+          <div>
+            <div class="flex justify-between"><label class="label" for="pLevel">Intensidade</label><span id="pLevelOut" class="text-sm font-bold text-accent"></span></div>
+            <input id="pLevel" class="w-full" type="range" min="0" max="10" step="1" value="3">
+            <div class="flex justify-between text-[10px] text-slate-500"><span>0 · sem dor</span><span>10 · pior possível</span></div>
           </div>
-        </div>
-      </div>
+          <div><label class="label" for="pMoment">Quando</label><select id="pMoment" class="field"></select></div>
+          <div><label class="label" for="pNotes">Notas</label><textarea id="pNotes" class="field" rows="2" maxlength="1000" placeholder="O que piora ou alivia?"></textarea></div>
+          <p id="painAlert" hidden class="rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">Dor forte: interrompa a atividade e procure um médico ou fisioterapeuta.</p>
+          <button type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50"><span id="painSaveLabel">Salvar registro</span></button>
+        </form>
 
-      <!-- Cobradores de pênalti -->
-      <div id="panel-takers" class="grid gap-4 lg:grid-cols-5 items-start" hidden>
-        <div class="lg:col-span-2 space-y-4">
-          <form id="takerForm" class="card space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 id="takerFormTitle" class="font-bold">Novo cobrador</h2>
-              <button id="btnCancelTaker" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
-            </div>
-            <div><label class="label" for="tName">Nome</label><input id="tName" class="field" type="text" maxlength="60" required autocomplete="off"></div>
-            <div><label class="label" for="tTeam">Equipe</label><input id="tTeam" class="field" type="text" maxlength="60" placeholder="Opcional"></div>
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label" for="tNumber">Camisa</label><input id="tNumber" class="field" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="Opcional"></div>
-              <div><label class="label" for="tFoot">Pé de chute</label><select id="tFoot" class="field"></select></div>
-            </div>
-            <div><label class="label" for="tNotes">Observações</label><textarea id="tNotes" class="field" rows="2" maxlength="1000" placeholder="Corrida, olhar, paradinha…"></textarea></div>
-            <button id="btnSaveTaker" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Salvar cobrador</button>
-          </form>
-          <div class="card"><h2 class="font-bold mb-3">Cobradores</h2><ul id="takerList" class="space-y-2"></ul></div>
-        </div>
         <div class="lg:col-span-3 space-y-4">
-          <p id="takerEmpty" class="card text-sm text-slate-400">Cadastre ou selecione um cobrador para ver o estudo.</p>
-          <div id="takerDetail" class="space-y-4" hidden>
-            <article class="card space-y-3">
-              <div id="takerHeader"></div>
-              <div id="takerStats" class="grid grid-cols-3 gap-2"></div>
-              <p id="takerTendency" class="rounded-xl border border-accent/30 bg-accent/10 p-3 text-sm"></p>
-              <div><p class="label">Onde ele chuta (visão do goleiro)</p><div id="takerZones" class="goal"></div></div>
-            </article>
-            <form id="kickForm" class="card space-y-3">
-              <h2 class="font-bold">Anotar cobrança observada</h2>
-              <p class="text-xs text-slate-500">Para vídeos e jogos de outros. Cobranças contra você, registradas no Scout, já aparecem aqui.</p>
-              <div class="grid grid-cols-2 gap-3">
-                <div><label class="label" for="kDate">Data</label><input id="kDate" class="field" type="date" required></div>
-                <div><label class="label" for="kMark">Marca</label><select id="kMark" class="field"></select></div>
-              </div>
-              <fieldset><legend class="label">Resultado</legend><div id="kickResults" class="grid grid-cols-4 gap-2"></div></fieldset>
-              <div id="kickZoneWrap"><p class="label">Direção no gol</p><div id="kickZones" class="goal"></div></div>
-              <button id="btnSaveKick" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Registrar cobrança</button>
-            </form>
-            <div class="card"><h2 class="font-bold mb-3">Cobranças</h2><ul id="kickList" class="space-y-2"></ul></div>
+          <article class="card">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="font-bold">Dor máxima · 30 dias</h2>
+              <select id="painFilter" class="field !w-auto" aria-label="Filtrar por região"></select>
+            </div>
+            <div id="painChart" class="flex items-end gap-[2px] h-32 border-b border-slate-700"></div>
+            <div class="flex justify-between mt-1 text-[10px] text-slate-500"><span id="painChartStart"></span><span>Hoje</span></div>
+            <p id="painDetail" class="mt-2 text-sm text-slate-300" aria-live="polite"></p>
+            <p id="painChartNote" class="mt-1 text-xs text-slate-500"></p>
+          </article>
+          <article class="card">
+            <h2 class="font-bold mb-3">Registros</h2>
+            <ul id="painList" class="space-y-2"></ul>
+            <button id="btnMorePain" type="button" hidden class="mt-3 w-full rounded-xl border border-slate-700 py-2 text-sm">Mostrar mais</button>
+          </article>
+        </div>
+      </div>
+
+      <!-- Protocolo de retorno -->
+      <div id="health-retorno" role="tabpanel" class="health-panel space-y-4" hidden>
+        <p class="text-xs text-slate-400">Roteiro genérico para organizar o retorno. Quem define prazos, exercícios e liberação é o médico ou fisioterapeuta.</p>
+        <form id="rehabForm" class="card space-y-4 max-w-xl">
+          <h2 class="font-bold">Iniciar protocolo</h2>
+          <div><label class="label" for="rTitle">Lesão (opcional)</label><input id="rTitle" class="field" type="text" maxlength="80" placeholder="ex.: estiramento de adutor"></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="label" for="rRegion">Região</label><select id="rRegion" class="field" required></select></div>
+            <div><label class="label" for="rSide">Lado</label><select id="rSide" class="field"></select></div>
           </div>
+          <div><label class="label" for="rDate">Data da lesão</label><input id="rDate" class="field" type="date" required></div>
+          <button type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Iniciar</button>
+        </form>
+        <div id="rehabActive" class="space-y-4"></div>
+        <article id="rehabHistoryCard" class="card" hidden>
+          <h2 class="font-bold mb-3">Protocolos anteriores</h2>
+          <ul id="rehabHistory" class="space-y-2"></ul>
+        </article>
+      </div>
+
+      <!-- Sono e recuperação -->
+      <div id="health-sono" role="tabpanel" class="health-panel grid gap-4 lg:grid-cols-5 items-start" hidden>
+        <form id="sleepForm" class="card lg:col-span-2 space-y-4">
+          <h2 id="sleepFormTitle" class="font-bold">Registrar noite</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="label" for="sDate">Data em que acordou</label><input id="sDate" class="field" type="date" required></div>
+            <div><label class="label" for="sHours">Horas de sono</label><input id="sHours" class="field" type="number" min="0" max="16" step="0.25" inputmode="decimal" required placeholder="8"></div>
+          </div>
+          <div><label class="label" for="sQuality">Qualidade do sono</label><select id="sQuality" class="field"></select></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="label" for="sFatigue">Cansaço</label><select id="sFatigue" class="field"></select></div>
+            <div><label class="label" for="sSoreness">Dor muscular</label><select id="sSoreness" class="field"></select></div>
+          </div>
+          <div><label class="label" for="sNotes">Notas</label><textarea id="sNotes" class="field" rows="2" maxlength="1000"></textarea></div>
+          <button type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50"><span id="sleepSaveLabel">Salvar noite</span></button>
+        </form>
+        <article class="card lg:col-span-3">
+          <h2 class="font-bold">Histórico de recuperação</h2>
+          <p class="mt-1 mb-3 text-xs text-slate-500">Índice de 0 a 100: média, com pesos iguais, de horas (8 h ou mais = máximo), qualidade, pouco cansaço e pouca dor muscular. É uma referência pessoal, não um exame.</p>
+          <ul id="sleepList" class="space-y-2"></ul>
+          <button id="btnMoreSleep" type="button" hidden class="mt-3 w-full rounded-xl border border-slate-700 py-2 text-sm">Mostrar mais</button>
+        </article>
+      </div>
+
+      <!-- Testes de mobilidade -->
+      <div id="health-testes" role="tabpanel" class="health-panel grid gap-4 lg:grid-cols-5 items-start" hidden>
+        <form id="testForm" class="card lg:col-span-2 space-y-4">
+          <h2 class="font-bold">Novo teste</h2>
+          <div><label class="label" for="mTest">Teste</label><select id="mTest" class="field"></select><p id="mHow" class="mt-2 text-xs text-slate-400"></p></div>
+          <div><label class="label" for="mDate">Data</label><input id="mDate" class="field" type="date" required></div>
+          <div id="mSides" class="grid grid-cols-2 gap-3">
+            <div><label class="label" for="mLeft">Esquerdo (<span data-unit></span>)</label><input id="mLeft" class="field" type="number" step="0.5" inputmode="decimal"></div>
+            <div><label class="label" for="mRight">Direito (<span data-unit></span>)</label><input id="mRight" class="field" type="number" step="0.5" inputmode="decimal"></div>
+          </div>
+          <div id="mSingle"><label class="label" for="mValue">Resultado (<span data-unit></span>)</label><input id="mValue" class="field" type="number" step="0.5"></div>
+          <div><label class="label" for="mNotes">Notas</label><input id="mNotes" class="field" type="text" maxlength="500"></div>
+          <button type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Salvar teste</button>
+        </form>
+        <div class="lg:col-span-3 space-y-4">
+          <article class="card">
+            <h2 class="font-bold mb-3">Último resultado de cada teste</h2>
+            <div id="testLatest" class="grid gap-2 sm:grid-cols-2"></div>
+          </article>
+          <article class="card">
+            <h2 class="font-bold mb-3">Histórico</h2>
+            <ul id="testList" class="space-y-2"></ul>
+            <button id="btnMoreTests" type="button" hidden class="mt-3 w-full rounded-xl border border-slate-700 py-2 text-sm">Mostrar mais</button>
+          </article>
         </div>
       </div>
     </section>
 
     <!-- PLACEHOLDERS -->
-    <section id="view-saude" class="view" hidden></section>
+    <section id="view-jogos" class="view" hidden></section>
     <section id="view-nutricao" class="view" hidden></section>
     <section id="view-metas" class="view" hidden></section>
   </main>
@@ -402,15 +365,16 @@
 <script src="js/ui.js"></script>
 <script src="js/db.js"></script>
 <script src="js/data.js"></script>
-<script src="js/games-data.js"></script>
 <script src="js/gamification.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/workout-form.js"></script>
 <script src="js/history.js"></script>
-<script src="js/matches.js"></script>
-<script src="js/scout.js"></script>
-<script src="js/takers.js"></script>
+<script src="js/health.js"></script>
+<script src="js/health-pain.js"></script>
+<script src="js/health-rehab.js"></script>
+<script src="js/health-sleep.js"></script>
+<script src="js/health-tests.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/app.js"></script>
 </body>

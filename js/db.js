@@ -16,9 +16,10 @@ const DB = {
         }
         if (!db.objectStoreNames.contains('daily')) db.createObjectStore('daily', { keyPath: 'date' });
         if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
-        // Versão 2: Jogos & Scout
-        if (!db.objectStoreNames.contains('matches')) db.createObjectStore('matches', { keyPath: 'id' });
-        if (!db.objectStoreNames.contains('takers')) db.createObjectStore('takers', { keyPath: 'id' });
+        // Versão 2: Saúde & Lesões
+        HEALTH_STORES.forEach((name) => {
+          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: name === 'sleep' ? 'date' : 'id' });
+        });
       };
       req.onsuccess = () => {
         this.conn = req.result;
@@ -46,10 +47,11 @@ const DB = {
   delete(store, key) { return this.tx([store], 'readwrite', (t) => { t.objectStore(store).delete(key); }); },
   restore(data, replace) {
     return this.tx(STORES, 'readwrite', (t) => {
-      // Coleções ausentes no backup (versões antigas) são preservadas
-      STORES.filter((s) => data[s]).forEach((s) => {
-        if (replace) t.objectStore(s).clear();
-        data[s].forEach((item) => t.objectStore(s).put(item));
+      STORES.forEach((name) => {
+        if (!data[name]) return; // backup antigo não apaga o que não conhece
+        const store = t.objectStore(name);
+        if (replace) store.clear();
+        data[name].forEach((record) => store.put(record));
       });
     });
   }

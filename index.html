@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<title>GK Trainer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) {
+    tailwind.config = { theme: { extend: { colors: { accent: 'rgb(var(--accent) / <alpha-value>)' } } } };
+  }
+</script>
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --accent: 52 211 153; color-scheme: dark; }
+  body[data-phase="offseason"] { --accent: 56 189 248; }
+  body[data-phase="season"]    { --accent: 52 211 153; }
+  body[data-phase="injured"]   { --accent: 251 146 60; }
+  body { background: #020617; color: #e2e8f0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 1rem; padding: 1rem; }
+  .field { width: 100%; min-width: 0; background: #020617; border: 1px solid #334155; border-radius: .75rem; padding: .65rem .75rem; font-size: 16px; color: #e2e8f0; }
+  .field:focus { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+  button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+  .label { display: block; font-size: .75rem; font-weight: 600; color: #94a3b8; margin-bottom: .35rem; }
+  .chip { border: 1px solid #334155; border-radius: 999px; padding: .4rem .75rem; font-size: .8rem; color: #cbd5e1; }
+  .chip[aria-pressed="true"] { background: rgb(var(--accent) / .18); border-color: rgb(var(--accent)); color: rgb(var(--accent)); font-weight: 600; }
+  .nav-btn { color: #64748b; }
+  .nav-btn[aria-current="page"] { color: rgb(var(--accent)); background: rgb(var(--accent) / .1); }
+  .heat { aspect-ratio: 1; width: 100%; border-radius: 4px; }
+  .h0 { background: #1e293b; }
+  .h1 { background: rgb(var(--accent) / .25); }
+  .h2 { background: rgb(var(--accent) / .48); }
+  .h3 { background: rgb(var(--accent) / .72); }
+  .h4 { background: rgb(var(--accent)); }
+  button.heat.selected { box-shadow: 0 0 0 2px #f8fafc; }
+  input[type="range"] { accent-color: rgb(var(--accent)); }
+  dialog { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 1rem; width: min(92vw, 26rem); padding: 1.25rem; }
+  dialog::backdrop { background: rgb(0 0 0 / .7); }
+  @media (prefers-reduced-motion: no-preference) { .bar { transition: width .5s ease; } }
+</style>
+</head>
+<body data-phase="season" class="min-h-screen font-sans antialiased">
+
+<!-- Menu lateral (desktop) -->
+<aside class="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-slate-800 bg-slate-950 p-4 z-30">
+  <div class="flex items-center gap-3 mb-8 px-1">
+    <div class="h-11 w-11 rounded-xl bg-accent text-slate-950 grid place-items-center"><i data-lucide="shield-check"></i></div>
+    <div>
+      <p class="font-extrabold leading-tight">GK</p>
+      <p class="text-xs text-accent font-semibold tracking-widest">TRAINER</p>
+    </div>
+  </div>
+  <nav id="sideNav" class="flex flex-col gap-1" aria-label="Navegação principal"></nav>
+  <p class="mt-auto text-xs text-slate-500 flex items-center gap-2"><i data-lucide="database" class="w-4 h-4"></i><span id="dbStatus">Conectando…</span></p>
+</aside>
+
+<div class="md:pl-60">
+  <!-- Topo -->
+  <header class="sticky top-0 z-20 bg-slate-950/95 backdrop-blur border-b border-slate-800" style="padding-top: env(safe-area-inset-top)">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2 mr-auto">
+        <div class="md:hidden h-9 w-9 rounded-lg bg-accent text-slate-950 grid place-items-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+        <div>
+          <h1 id="pageTitle" class="font-bold leading-tight">Dashboard</h1>
+          <span id="phaseBadge" class="inline-block text-[11px] font-semibold rounded-full px-2 py-0.5 bg-accent/15 text-accent">Temporada</span>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="btnExport" type="button" class="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" aria-label="Exportar JSON">
+          <i data-lucide="download" class="w-4 h-4"></i><span class="hidden sm:inline">Exportar JSON</span>
+        </button>
+        <button id="btnImport" type="button" class="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" aria-label="Importar JSON">
+          <i data-lucide="upload" class="w-4 h-4"></i><span class="hidden sm:inline">Importar JSON</span>
+        </button>
+        <input id="fileImport" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div id="phaseSelector" role="group" aria-label="Fase atual" class="grid grid-cols-3 gap-1 w-full lg:w-auto bg-slate-900 border border-slate-800 rounded-xl p-1"></div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-4 pb-28 md:pb-8">
+    <div id="storageWarning" hidden class="mb-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">
+      O armazenamento local (IndexedDB) está indisponível neste navegador. Os dados serão perdidos ao fechar a página: abra o arquivo em um navegador comum ou use "Exportar JSON".
+    </div>
+    <div id="phaseBanner" class="mb-4 flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 p-3 text-sm"></div>
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view space-y-4">
+      <div class="grid gap-4 lg:grid-cols-3">
+        <article class="card">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-400">Streak atual</h2>
+            <i data-lucide="flame" class="text-orange-400"></i>
+          </div>
+          <p class="mt-2 text-5xl font-black"><span id="streakNow">0</span> <span id="streakUnit" class="text-base font-medium text-slate-400">dias</span></p>
+          <p id="streakMsg" class="mt-2 text-sm text-slate-300"></p>
+          <p class="mt-1 text-xs text-slate-500">Recorde: <span id="streakBest">0 dias</span>. Conta como ativo: treino registrado ou "Treino"/"Mobilidade" marcados.</p>
+        </article>
+
+        <article class="card lg:col-span-2">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-400">Nível do goleiro</h2>
+              <p class="mt-1 text-2xl font-black">Nível <span id="levelNum">1</span> · <span id="levelTitle" class="text-accent"></span></p>
+            </div>
+            <div class="h-14 w-14 shrink-0 rounded-2xl bg-accent/15 text-accent grid place-items-center"><i data-lucide="trophy" class="w-7 h-7"></i></div>
+          </div>
+          <div class="mt-4 h-3 rounded-full bg-slate-800 overflow-hidden" role="progressbar" id="xpProgress" aria-valuemin="0" aria-valuemax="100">
+            <div id="xpBar" class="bar h-full bg-accent rounded-full" style="width:0%"></div>
+          </div>
+          <div class="mt-2 flex justify-between text-xs text-slate-400"><span id="xpLevelText"></span><span id="xpTotalText"></span></div>
+          <p class="mt-3 text-xs text-slate-500">XP do treino = minutos × (1 + PSE ÷ 10). Cada item do checklist vale 10 XP; completar os 4 dá +20 XP.</p>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold flex items-center gap-2"><i data-lucide="list-checks" class="text-accent w-5 h-5"></i>Checklist de hoje</h2>
+          <span id="checkCount" class="text-sm text-slate-400">0/4</span>
+        </div>
+        <div id="checklist" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      </article>
+
+      <article class="card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="font-bold flex items-center gap-2"><i data-lucide="calendar-days" class="text-accent w-5 h-5"></i>Consistência · 90 dias</h2>
+          <span id="heatSummary" class="text-xs text-slate-400"></span>
+        </div>
+        <div class="max-w-xl">
+          <div id="heatMonths" class="grid gap-1 mb-1 text-[10px] text-slate-500"></div>
+          <div id="heatmap" class="grid gap-1"></div>
+          <div class="mt-3 flex items-center justify-end gap-1 text-[10px] text-slate-500">
+            Menos <span class="w-3 h-3 rounded h0"></span><span class="w-3 h-3 rounded h1"></span><span class="w-3 h-3 rounded h2"></span><span class="w-3 h-3 rounded h3"></span><span class="w-3 h-3 rounded h4"></span> Mais
+          </div>
+        </div>
+        <p id="heatDetail" class="mt-3 text-sm text-slate-300" aria-live="polite"></p>
+        <p class="mt-1 text-xs text-slate-500">Volume = minutos de treino + 10 por Mobilidade, Creatina e Água (+30 para "Treino" marcado sem registro).</p>
+      </article>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <article class="card">
+          <h2 class="font-bold mb-3 flex items-center gap-2"><i data-lucide="activity" class="text-accent w-5 h-5"></i>Últimos 7 dias</h2>
+          <div id="weekStats" class="grid grid-cols-2 gap-2"></div>
+          <div id="weekSplit" class="mt-4 space-y-2"></div>
+        </article>
+        <article class="card">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold flex items-center gap-2"><i data-lucide="history" class="text-accent w-5 h-5"></i>Treinos recentes</h2>
+            <button type="button" data-go="treinos" class="text-sm text-accent font-semibold">Registrar</button>
+          </div>
+          <ul id="recentList" class="space-y-2"></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- TREINOS -->
+    <section id="view-treinos" class="view space-y-4" hidden>
+      <div id="typeTabs" role="tablist" aria-label="Modalidade" class="grid grid-cols-3 gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1"></div>
+
+      <div class="grid gap-4 lg:grid-cols-5 items-start">
+        <form id="workoutForm" class="card lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="formTitle" class="font-bold">Novo treino</h2>
+            <button id="btnCancelEdit" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
+          </div>
+
+          <fieldset>
+            <legend id="focusLegend" class="label">Foco do treino</legend>
+            <div id="focusChips" class="flex flex-wrap gap-2"></div>
+          </fieldset>
+
+          <div id="cardioFields" class="space-y-3" hidden>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="label" for="fDistance">Distância (km)</label>
+                <input id="fDistance" class="field" type="number" min="0" max="500" step="0.01" inputmode="decimal" placeholder="Opcional">
+              </div>
+              <div>
+                <span class="label">Ritmo médio</span>
+                <output id="paceOut" class="field block text-slate-400">—</output>
+              </div>
+            </div>
+            <div id="hiitFields" class="grid grid-cols-3 gap-2" hidden>
+              <div><label class="label" for="fRounds">Tiros</label><input id="fRounds" class="field" type="number" min="1" max="200" inputmode="numeric"></div>
+              <div><label class="label" for="fWork">Esforço (s)</label><input id="fWork" class="field" type="number" min="1" max="3600" inputmode="numeric"></div>
+              <div><label class="label" for="fRest">Pausa (s)</label><input id="fRest" class="field" type="number" min="0" max="3600" inputmode="numeric"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="label" for="fDate">Data</label>
+              <input id="fDate" class="field" type="date" required>
+            </div>
+            <div>
+              <label class="label" for="fDuration">Duração (min)</label>
+              <input id="fDuration" class="field" type="number" min="1" max="600" step="1" inputmode="numeric" required placeholder="60">
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between"><label class="label" for="fPse">PSE · esforço percebido</label><span id="pseOut" class="text-sm font-bold text-accent"></span></div>
+            <input id="fPse" class="w-full" type="range" min="1" max="10" step="1" value="6">
+            <div class="flex justify-between text-[10px] text-slate-500"><span>1 · muito leve</span><span>10 · máximo</span></div>
+          </div>
+
+          <div id="painWrap" hidden>
+            <label class="label" for="fPain">Dor durante o treino (0 a 10)</label>
+            <input id="fPain" class="field" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="Opcional">
+          </div>
+
+          <div>
+            <label class="label" for="fTags">Tags (Enter ou vírgula)</label>
+            <div id="tagList" class="flex flex-wrap gap-2 mb-2"></div>
+            <div class="flex gap-2">
+              <input id="fTags" class="field" type="text" maxlength="30" placeholder="ex.: pré-jogo" autocomplete="off" enterkeyhint="done">
+              <button id="btnAddTag" type="button" class="rounded-xl border border-slate-700 px-3" aria-label="Adicionar tag"><i data-lucide="plus" class="w-5 h-5"></i></button>
+            </div>
+            <div id="tagSuggestions" class="flex flex-wrap gap-1 mt-2"></div>
+          </div>
+
+          <div>
+            <label class="label" for="fNotes">Notas</label>
+            <textarea id="fNotes" class="field" rows="3" maxlength="2000" placeholder="Exercícios, séries, sensações…"></textarea>
+          </div>
+
+          <p class="text-sm text-slate-400">Recompensa: <strong id="xpPreview" class="text-accent">+0 XP</strong> · Carga: <strong id="loadPreview">0 UA</strong></p>
+          <button id="btnSave" type="submit" class="w-full flex items-center justify-center gap-2 rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">
+            <i data-lucide="save" class="w-5 h-5"></i><span id="saveLabel">Salvar treino</span>
+          </button>
+        </form>
+
+        <div class="card lg:col-span-3">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold">Histórico</h2>
+            <span id="histCount" class="text-xs text-slate-400"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <select id="flType" class="field" aria-label="Filtrar por modalidade"></select>
+            <select id="flFocus" class="field" aria-label="Filtrar por foco"></select>
+            <select id="flPeriod" class="field" aria-label="Filtrar por período">
+              <option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option>
+            </select>
+            <select id="flTag" class="field" aria-label="Filtrar por tag"></select>
+            <input id="flSearch" class="field col-span-2" type="search" placeholder="Buscar em notas, tags e focos" aria-label="Buscar">
+          </div>
+          <button id="btnClearFilters" type="button" class="mb-3 text-xs text-accent font-semibold">Limpar filtros</button>
+          <ul id="historyList" class="space-y-3"></ul>
+          <button id="btnMore" type="button" hidden class="mt-3 w-full rounded-xl border border-slate-700 py-2 text-sm">Mostrar mais</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLACEHOLDERS -->
+    <section id="view-jogos" class="view" hidden></section>
+    <section id="view-saude" class="view" hidden></section>
+    <section id="view-nutricao" class="view" hidden></section>
+    <section id="view-metas" class="view" hidden></section>
+  </main>
+</div>
+
+<!-- Menu inferior (mobile) -->
+<nav id="bottomNav" aria-label="Navegação principal" class="md:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-6 gap-1 border-t border-slate-800 bg-slate-950 px-1 pt-1" style="padding-bottom: calc(.25rem + env(safe-area-inset-bottom))"></nav>
+
+<div id="toast" role="status" aria-live="polite" hidden class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-40 w-max max-w-[92vw] rounded-xl bg-slate-100 text-slate-900 px-4 py-3 text-sm font-semibold shadow-xl"></div>
+
+<dialog id="modal">
+  <h2 id="modalTitle" class="font-bold text-lg"></h2>
+  <p id="modalText" class="mt-2 text-sm text-slate-300"></p>
+  <div id="modalActions" class="mt-5 flex flex-wrap justify-end gap-2"></div>
+</dialog>
+
+<script>
+'use strict';
+
+/* ================= Configuração ================= */
+const DB_NAME = 'GK Trainer_DB';
+const DB_VERSION = 1;
+const STORES = ['workouts', 'daily', 'settings'];
+
+const PHASES = {
+  offseason: { label: 'Fora de Temporada', short: 'Off-season', icon: 'sun',
+    tip: 'Período para construir base: força, potência, condicionamento e correção de pontos fracos.' },
+  season: { label: 'Temporada', short: 'Temporada', icon: 'trophy',
+    tip: 'Priorize desempenho e recuperação: controle a carga (PSE × minutos) perto dos jogos.' },
+  injured: { label: 'Com Lesão', short: 'Com Lesão', icon: 'bandage',
+    tip: 'Treine apenas o que foi liberado pelo fisioterapeuta ou médico. Registre a dor em cada sessão.' }
+};
+
+const TYPES = {
+  futsal: { label: 'Futsal', icon: 'goal', legend: 'Foco do treino (um ou mais)',
+    focus: ['Cruz / Espacato', 'Pênaltis', 'Saída de bola', 'Jogo com os pés', 'Reflexo'],
+    tags: ['pré-jogo', 'com bola', 'individual', 'coletivo'] },
+  academia: { label: 'Academia', icon: 'dumbbell', legend: 'Foco do treino (um ou mais)',
+    focus: ['Potência de membros inferiores', 'Core', 'Prevenção de ombro', 'Prevenção de adutor'],
+    tags: ['força', 'pliometria', 'unilateral', 'mobilidade'] },
+  cardio: { label: 'Cardio', icon: 'heart-pulse', legend: 'Tipo de cardio (escolha um)',
+    focus: ['HIIT', 'Contínuo'],
+    tags: ['corrida', 'bike', 'corda', 'regenerativo'] }
+};
+
+const VIEWS = [
+  { id: 'dashboard', label: 'Dashboard', short: 'Início', icon: 'layout-dashboard' },
+  { id: 'treinos', label: 'Treinos', short: 'Treinos', icon: 'dumbbell' },
+  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list',
+    desc: 'Registro de partidas e desempenho do goleiro.',
+    modules: ['Ficha da partida', 'Defesas e gols sofridos', 'Mapa de finalizações', 'Estudo de cobradores de pênalti'] },
+  { id: 'saude', label: 'Saúde & Lesões', short: 'Saúde', icon: 'heart-pulse',
+    desc: 'Acompanhamento físico, dor e retorno ao jogo.',
+    modules: ['Diário de dor', 'Protocolo de retorno', 'Sono e recuperação', 'Testes de mobilidade'] },
+  { id: 'nutricao', label: 'Nutrição', short: 'Nutrição', icon: 'apple',
+    desc: 'Hidratação, suplementação e rotina alimentar.',
+    modules: ['Controle de água', 'Suplementos', 'Refeições de dia de jogo', 'Histórico corporal'] },
+  { id: 'metas', label: 'Metas & Evolução', short: 'Metas', icon: 'target',
+    desc: 'Objetivos, testes físicos e gráficos de progresso.',
+    modules: ['Metas por fase', 'Testes de salto e agilidade', 'Gráficos de carga', 'Conquistas'] }
+];
+
+const CHECK_ITEMS = [
+  { key: 'training', label: 'Treino', icon: 'dumbbell' },
+  { key: 'mobility', label: 'Mobilidade', icon: 'person-standing' },
+  { key: 'creatine', label: 'Creatina', icon: 'pill' },
+  { key: 'water', label: 'Água', icon: 'droplets' }
+];
+
+const state = {
+  workouts: [], daily: {}, phase: 'season',
+  view: 'dashboard', type: 'futsal', editingId: null,
+  focus: new Set(), tags: [], limit: 20, selectedDay: null, today: ''
+};
+
+/* ================= Utilidades ================= */
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (name, cls = 'w-5 h-5') => `<i data-lucide="${name}" class="${cls}"></i>`;
+const refreshIcons = () => { if (window.lucide) window.lucide.createIcons(); };
+const pad = (n) => String(n).padStart(2, '0');
+const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); };
+const isDateKey = (k) => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && dateKey(parseKey(k)) === k;
+const fmtDate = (k, opts = { day: '2-digit', month: 'short', year: 'numeric' }) => parseKey(k).toLocaleDateString('pt-BR', opts);
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const workoutXP = (w) => Math.round(w.duration * (1 + w.pse / 10));
+const sortWorkouts = () => state.workouts.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+function paceText(minutes, km) {
+  if (!(minutes > 0) || !(km > 0)) return '—';
+  const total = Math.round((minutes * 60) / km);
+  return `${Math.floor(total / 60)}:${pad(total % 60)} /km`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+}
+
+/* Modal de confirmação: resolve com o valor do botão escolhido ou null */
+function ask(title, text, actions) {
+  const dlg = $('modal');
+  $('modalTitle').textContent = title;
+  $('modalText').textContent = text;
+  const box = $('modalActions');
+  box.innerHTML = '';
+  if (typeof dlg.showModal !== 'function') {
+    return Promise.resolve(window.confirm(`${title}\n\n${text}`) ? actions[actions.length - 1].value : null);
+  }
+  return new Promise((resolve) => {
+    let result = null;
+    [{ label: 'Cancelar', value: null }, ...actions].forEach((a) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = a.label;
+      b.className = 'rounded-xl px-4 py-2 text-sm font-semibold ' +
+        (a.danger ? 'bg-red-500 text-white' : a.value ? 'bg-accent text-slate-950' : 'border border-slate-700');
+      b.onclick = () => { result = a.value; dlg.close(); };
+      box.appendChild(b);
+    });
+    dlg.addEventListener('close', () => resolve(result), { once: true });
+    dlg.showModal();
+  });
+}
+
+/* ================= IndexedDB ================= */
+const DB = {
+  conn: null,
+  open() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('IndexedDB indisponível'));
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('workouts')) {
+          const s = db.createObjectStore('workouts', { keyPath: 'id' });
+          s.createIndex('date', 'date');
+          s.createIndex('type', 'type');
+        }
+        if (!db.objectStoreNames.contains('daily')) db.createObjectStore('daily', { keyPath: 'date' });
+        if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+      };
+      req.onsuccess = () => {
+        this.conn = req.result;
+        this.conn.onversionchange = () => { this.conn.close(); location.reload(); };
+        resolve();
+      };
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => toast('Feche outras abas do app para atualizar o banco.');
+    });
+  },
+  /* Executa operações em uma transação e resolve somente após o commit */
+  tx(stores, mode, fn) {
+    if (!this.conn) return Promise.resolve(); // modo memória
+    return new Promise((resolve, reject) => {
+      const t = this.conn.transaction(stores, mode);
+      let out;
+      t.oncomplete = () => resolve(out && 'result' in out ? out.result : undefined);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error || new Error('Transação cancelada'));
+      try { out = fn(t); } catch (err) { t.abort(); reject(err); }
+    });
+  },
+  async getAll(store) { return (await this.tx([store], 'readonly', (t) => t.objectStore(store).getAll())) || []; },
+  put(store, value) { return this.tx([store], 'readwrite', (t) => { t.objectStore(store).put(value); }); },
+  delete(store, key) { return this.tx([store], 'readwrite', (t) => { t.objectStore(store).delete(key); }); },
+  restore(data, replace) {
+    return this.tx(STORES, 'readwrite', (t) => {
+      if (replace) STORES.forEach((s) => t.objectStore(s).clear());
+      data.workouts.forEach((w) => t.objectStore('workouts').put(w));
+      data.daily.forEach((d) => t.objectStore('daily').put(d));
+      data.settings.forEach((s) => t.objectStore('settings').put(s));
+    });
+  }
+};
+
+/* ================= Validação de dados ================= */
+function numberIn(v, min, max) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
+}
+
+function normalizeWorkout(w) {
+  if (!w || typeof w !== 'object' || !TYPES[w.type] || !isDateKey(w.date)) return null;
+  const duration = numberIn(w.duration, 1, 600);
+  const pse = numberIn(w.pse, 1, 10);
+  if (duration === null || pse === null) return null;
+  const list = (v) => Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 40)))].slice(0, 20) : [];
+  return {
+    id: typeof w.id === 'string' && w.id ? w.id.slice(0, 80) : uid(),
+    type: w.type, date: w.date,
+    duration: Math.round(duration), pse: Math.round(pse),
+    focus: list(w.focus).filter((f) => TYPES[w.type].focus.includes(f)),
+    tags: list(w.tags),
+    notes: typeof w.notes === 'string' ? w.notes.slice(0, 2000) : '',
+    distance: numberIn(w.distance, 0.01, 500),
+    rounds: numberIn(w.rounds, 1, 200),
+    work: numberIn(w.work, 1, 3600),
+    rest: numberIn(w.rest, 0, 3600),
+    pain: numberIn(w.pain, 0, 10),
+    phase: PHASES[w.phase] ? w.phase : 'season',
+    createdAt: Number(w.createdAt) || Date.now()
+  };
+}
+
+function normalizeDaily(d) {
+  if (!d || typeof d !== 'object' || !isDateKey(d.date)) return null;
+  const out = { date: d.date };
+  CHECK_ITEMS.forEach((i) => { out[i.key] = d[i.key] === true; });
+  return out;
+}
+
+async function loadState() {
+  if (!DB.conn) return;
+  const [workouts, daily, settings] = await Promise.all(STORES.map((s) => DB.getAll(s)));
+  state.workouts = workouts.map(normalizeWorkout).filter(Boolean);
+  sortWorkouts();
+  state.daily = {};
+  daily.map(normalizeDaily).filter(Boolean).forEach((d) => { state.daily[d.date] = d; });
+  const phase = settings.find((s) => s.key === 'phase');
+  state.phase = phase && PHASES[phase.value] ? phase.value : 'season';
+}
+
+/* ================= Regras de gamificação ================= */
+function buildDayIndex() {
+  const days = new Map();
+  const get = (k) => {
+    if (!days.has(k)) days.set(k, { workouts: [], checks: {} });
+    return days.get(k);
+  };
+  state.workouts.forEach((w) => get(w.date).workouts.push(w));
+  Object.values(state.daily).forEach((d) => { get(d.date).checks = d; });
+  days.forEach((day) => {
+    const trained = day.workouts.length > 0;
+    day.done = {
+      training: trained || !!day.checks.training,
+      mobility: !!day.checks.mobility,
+      creatine: !!day.checks.creatine,
+      water: !!day.checks.water
+    };
+    day.count = Object.values(day.done).filter(Boolean).length;
+    day.minutes = day.workouts.reduce((s, w) => s + w.duration, 0);
+    day.active = day.done.training || day.done.mobility;
+    day.volume = day.minutes + (!trained && day.done.training ? 30 : 0) +
+      10 * ['mobility', 'creatine', 'water'].filter((k) => day.done[k]).length;
+    day.xp = day.workouts.reduce((s, w) => s + workoutXP(w), 0) + day.count * 10 + (day.count === 4 ? 20 : 0);
+  });
+  return days;
+}
+
+function calcStreak(days) {
+  const today = dateKey();
+  const isActive = (k) => !!(days.get(k) && days.get(k).active);
+  // O streak continua vivo se ontem foi ativo e hoje ainda não terminou
+  let cursor = isActive(today) ? today : addDays(today, -1);
+  let current = 0;
+  while (isActive(cursor)) { current++; cursor = addDays(cursor, -1); }
+  const keys = [...days.keys()].filter((k) => k <= today && isActive(k)).sort();
+  let best = 0, run = 0, prev = null;
+  keys.forEach((k) => {
+    run = prev && addDays(prev, 1) === k ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = k;
+  });
+  return { current, best, todayActive: isActive(today) };
+}
+
+function calcLevel(xp) {
+  let level = 1, need = 200, rest = xp;
+  while (rest >= need) { rest -= need; level++; need += 100; }
+  const titles = [[1, 'Iniciante'], [3, 'Reserva'], [6, 'Titular'], [10, 'Paredão'], [15, 'Muralha'], [22, 'Lenda']];
+  const title = titles.filter(([min]) => level >= min).pop()[1];
+  return { level, title, into: rest, need };
+}
+
+const totalXP = (days) => [...days.values()].reduce((s, d) => s + d.xp, 0);
+
+/* ================= Renderização: geral ================= */
+function renderNav() {
+  const btn = (v, mobile) => `
+    <button type="button" data-go="${v.id}" ${state.view === v.id ? 'aria-current="page"' : ''}
+      class="nav-btn rounded-xl ${mobile ? 'min-w-0 flex flex-col items-center gap-0.5 py-2 text-[10px]' : 'flex items-center gap-3 px-3 py-2.5 text-sm text-left'} font-semibold">
+      ${icon(v.icon)}<span class="${mobile ? 'truncate max-w-full' : ''}">${mobile ? v.short : v.label}</span>
+    </button>`;
+  $('sideNav').innerHTML = VIEWS.map((v) => btn(v, false)).join('');
+  $('bottomNav').innerHTML = VIEWS.map((v) => btn(v, true)).join('');
+}
+
+function renderPhase() {
+  const p = PHASES[state.phase];
+  document.body.dataset.phase = state.phase;
+  $('phaseBadge').textContent = p.label;
+  $('phaseSelector').innerHTML = Object.entries(PHASES).map(([key, v]) => `
+    <button type="button" data-phase-key="${key}" aria-pressed="${state.phase === key}"
+      class="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] sm:text-xs font-semibold leading-tight ${state.phase === key ? 'bg-accent text-slate-950' : 'text-slate-400 hover:bg-slate-800'}">
+      ${icon(v.icon, 'w-4 h-4 shrink-0')}<span>${v.label}</span>
+    </button>`).join('');
+  $('phaseBanner').innerHTML = `${icon(p.icon, 'w-5 h-5 shrink-0 text-accent')}<p><strong class="text-accent">${p.label}.</strong> ${p.tip}</p>`;
+  $('painWrap').hidden = state.phase !== 'injured' && $('fPain').value === '';
+}
+
+function renderPlaceholders() {
+  VIEWS.filter((v) => v.modules).forEach((v) => {
+    $(`view-${v.id}`).innerHTML = `
+      <div class="card mb-4 flex items-center gap-4">
+        <div class="h-12 w-12 shrink-0 rounded-xl bg-accent/15 text-accent grid place-items-center">${icon(v.icon, 'w-6 h-6')}</div>
+        <div><h2 class="font-bold text-lg">${v.label}</h2><p class="text-sm text-slate-400">${v.desc}</p></div>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        ${v.modules.map((m) => `
+          <article class="card border-dashed">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-semibold">${m}</h3>
+              <span class="shrink-0 text-[10px] font-bold uppercase rounded-full bg-slate-800 text-slate-400 px-2 py-1">Em breve</span>
+            </div>
+            <div class="mt-4 space-y-2" aria-hidden="true">
+              <div class="h-3 w-3/4 rounded bg-slate-800"></div><div class="h-3 w-1/2 rounded bg-slate-800"></div><div class="h-16 rounded-xl bg-slate-800/60"></div>
+            </div>
+          </article>`).join('')}
+      </div>`;
+  });
+}
+
+/* ================= Renderização: dashboard ================= */
+function renderDashboard() {
+  const days = buildDayIndex();
+  const today = dateKey();
+  const streak = calcStreak(days);
+  const xp = totalXP(days);
+  const lvl = calcLevel(xp);
+  const pct = Math.round((lvl.into / lvl.need) * 100);
+
+  $('streakNow').textContent = streak.current;
+  $('streakBest').textContent = plural(streak.best, 'dia', 'dias');
+  $('streakUnit').textContent = streak.current === 1 ? 'dia' : 'dias';
+  $('streakMsg').textContent = streak.todayActive ? 'Hoje já está garantido. Boa!' :
+    streak.current ? 'Registre um treino ou mobilidade hoje para manter a sequência.' : 'Comece uma nova sequência hoje.';
+  $('levelNum').textContent = lvl.level;
+  $('levelTitle').textContent = lvl.title;
+  $('xpBar').style.width = `${pct}%`;
+  $('xpProgress').setAttribute('aria-valuenow', pct);
+  $('xpLevelText').textContent = `${lvl.into} / ${lvl.need} XP para o nível ${lvl.level + 1}`;
+  $('xpTotalText').textContent = `${xp.toLocaleString('pt-BR')} XP total`;
+
+  renderChecklist(days.get(today));
+  renderHeatmap(days);
+  renderWeek();
+  renderRecent();
+}
+
+function renderChecklist(day) {
+  const done = day ? day.done : {};
+  const trained = !!(day && day.workouts.length);
+  $('checkCount').textContent = `${day ? day.count : 0}/4`;
+  $('checklist').innerHTML = CHECK_ITEMS.map((i) => {
+    const on = !!done[i.key];
+    const auto = i.key === 'training' && trained;
+    return `
+      <button type="button" data-check="${i.key}" aria-pressed="${on}" ${auto ? 'data-auto="1"' : ''}
+        class="flex items-center gap-3 rounded-xl border p-3 text-left ${on ? 'border-accent bg-accent/10' : 'border-slate-700 hover:bg-slate-800'}">
+        <span class="h-7 w-7 shrink-0 rounded-lg grid place-items-center ${on ? 'bg-accent text-slate-950' : 'bg-slate-800 text-slate-400'}">${icon(on ? 'check' : i.icon, 'w-4 h-4')}</span>
+        <span class="min-w-0"><span class="block text-sm font-semibold">${i.label}</span>
+        <span class="block text-[11px] text-slate-500">${auto ? 'Automático' : on ? 'Feito · +10 XP' : 'Pendente'}</span></span>
+      </button>`;
+  }).join('');
+}
+
+const heatLevel = (v) => v <= 0 ? 0 : v < 30 ? 1 : v < 60 ? 2 : v < 100 ? 3 : 4;
+
+function renderHeatmap(days) {
+  const today = dateKey();
+  const start = addDays(today, -89);
+  const offset = parseKey(start).getDay();
+  const weeks = Math.ceil((offset + 90) / 7);
+  const cols = `1.75rem repeat(${weeks}, minmax(0, 1fr))`;
+  const weekday = ['', 'Seg', '', 'Qua', '', 'Sex', ''];
+  let cells = '';
+  let activeCount = 0, minutes = 0;
+
+  for (let row = 0; row < 7; row++) {
+    cells += `<span class="text-[10px] text-slate-500 self-center">${weekday[row]}</span>`;
+    for (let col = 0; col < weeks; col++) {
+      const index = col * 7 + row - offset;
+      if (index < 0 || index > 89) { cells += '<span></span>'; continue; }
+      const key = addDays(start, index);
+      const d = days.get(key);
+      if (d && d.active) activeCount++;
+      if (d) minutes += d.minutes;
+      const label = `${fmtDate(key)}: volume ${d ? d.volume : 0}`;
+      cells += `<button type="button" data-day="${key}" class="heat h${heatLevel(d ? d.volume : 0)} ${state.selectedDay === key ? 'selected' : ''}" title="${label}" aria-label="${label}"></button>`;
+    }
+  }
+  $('heatmap').style.gridTemplateColumns = cols;
+  $('heatmap').innerHTML = cells;
+
+  let months = '<span></span>', last = -1;
+  for (let col = 0; col < weeks; col++) {
+    const key = addDays(start, Math.max(0, col * 7 - offset));
+    const m = parseKey(key).getMonth();
+    // Evita rótulos sobrepostos quando a primeira coluna é o fim de um mês
+    const crowded = col === 0 && parseKey(addDays(key, 14)).getMonth() !== m;
+    months += `<span class="whitespace-nowrap">${m !== last && !crowded ? fmtDate(key, { month: 'short' }).replace('.', '') : ''}</span>`;
+    last = m;
+  }
+  $('heatMonths').style.gridTemplateColumns = cols;
+  $('heatMonths').innerHTML = months;
+  $('heatSummary').textContent = `${plural(activeCount, 'dia ativo', 'dias ativos')} · ${minutes.toLocaleString('pt-BR')} min`;
+
+  const sel = state.selectedDay && state.selectedDay >= start ? state.selectedDay : today;
+  const d = days.get(sel);
+  const checks = d ? CHECK_ITEMS.filter((i) => d.done[i.key]).map((i) => i.label).join(', ') : '';
+  $('heatDetail').textContent = `${fmtDate(sel)}: ${d ? `${plural(d.workouts.length, 'treino', 'treinos')}, ${d.minutes} min, volume ${d.volume}, ${d.xp} XP${checks ? ` (${checks})` : ''}` : 'sem atividade registrada'}.`;
+}
+
+function renderWeek() {
+  const today = dateKey();
+  const since = addDays(today, -6);
+  const week = state.workouts.filter((w) => w.date >= since && w.date <= today);
+  const minutes = week.reduce((s, w) => s + w.duration, 0);
+  const load = week.reduce((s, w) => s + w.duration * w.pse, 0);
+  const avg = week.length ? (week.reduce((s, w) => s + w.pse, 0) / week.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '—';
+  $('weekStats').innerHTML = [['Sessões', week.length], ['Minutos', minutes], ['PSE média', avg], ['Carga (UA)', load.toLocaleString('pt-BR')]]
+    .map(([k, v]) => `<div class="rounded-xl bg-slate-950 border border-slate-800 p-3"><p class="text-xs text-slate-500">${k}</p><p class="text-2xl font-black">${v}</p></div>`).join('');
+  $('weekSplit').innerHTML = Object.entries(TYPES).map(([key, t]) => {
+    const m = week.filter((w) => w.type === key).reduce((s, w) => s + w.duration, 0);
+    const pct = minutes ? Math.round((m / minutes) * 100) : 0;
+    return `<div><div class="flex justify-between text-xs mb-1"><span>${t.label}</span><span class="text-slate-400">${m} min · ${pct}%</span></div>
+      <div class="h-2 rounded-full bg-slate-800"><div class="bar h-full rounded-full bg-accent" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+}
+
+function renderRecent() {
+  const items = state.workouts.slice(0, 5);
+  $('recentList').innerHTML = items.length ? items.map((w) => `
+    <li class="flex items-center gap-3 rounded-xl bg-slate-950 border border-slate-800 p-3">
+      <span class="text-accent">${icon(TYPES[w.type].icon)}</span>
+      <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${esc(w.focus.join(', ') || TYPES[w.type].label)}</span>
+      <span class="block text-xs text-slate-500">${fmtDate(w.date)} · ${w.duration} min · PSE ${w.pse}</span></span>
+      <span class="text-xs font-bold text-accent">+${workoutXP(w)} XP</span>
+    </li>`).join('') : '<li class="text-sm text-slate-500">Nenhum treino registrado ainda.</li>';
+}
+
+/* ================= Treinos: formulário ================= */
+function renderTypeTabs() {
+  $('typeTabs').innerHTML = Object.entries(TYPES).map(([key, t]) => `
+    <button type="button" role="tab" aria-selected="${state.type === key}" data-type="${key}"
+      class="flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold ${state.type === key ? 'bg-accent text-slate-950' : 'text-slate-400 hover:bg-slate-800'}">
+      ${icon(t.icon, 'w-4 h-4')}${t.label}
+    </button>`).join('');
+}
+
+function renderFormChoices() {
+  const t = TYPES[state.type];
+  $('formTitle').textContent = `${state.editingId ? 'Editar' : 'Novo'} treino de ${t.label}`;
+  $('focusLegend').textContent = t.legend;
+  $('focusChips').innerHTML = t.focus.map((f) => `<button type="button" class="chip" data-focus="${esc(f)}" aria-pressed="${state.focus.has(f)}">${esc(f)}</button>`).join('');
+  $('cardioFields').hidden = state.type !== 'cardio';
+  $('hiitFields').hidden = !(state.type === 'cardio' && state.focus.has('HIIT'));
+  $('saveLabel').textContent = state.editingId ? 'Salvar alterações' : 'Salvar treino';
+  $('btnCancelEdit').hidden = !state.editingId;
+  renderTags();
+}
+
+function renderTags() {
+  $('tagList').innerHTML = state.tags.map((t) => `
+    <button type="button" data-remove-tag="${esc(t)}" class="flex items-center gap-1 rounded-full bg-accent/15 text-accent px-3 py-1 text-xs font-semibold" aria-label="Remover tag ${esc(t)}">#${esc(t)} ${icon('x', 'w-3 h-3')}</button>`).join('');
+  $('tagSuggestions').innerHTML = TYPES[state.type].tags.filter((t) => !state.tags.includes(t))
+    .map((t) => `<button type="button" data-add-tag="${esc(t)}" class="text-xs rounded-full border border-dashed border-slate-700 px-2 py-1 text-slate-400">+ ${esc(t)}</button>`).join('');
+  refreshIcons();
+}
+
+function addTag(raw) {
+  String(raw).split(',').map((t) => t.trim().replace(/^#+/, '').toLowerCase().slice(0, 30)).filter(Boolean).forEach((t) => {
+    if (!state.tags.includes(t) && state.tags.length < 20) state.tags.push(t);
+  });
+  renderTags();
+}
+
+function updatePreview() {
+  const duration = numberIn($('fDuration').value, 1, 600) || 0;
+  const pse = Number($('fPse').value);
+  const words = ['', 'Muito leve', 'Leve', 'Leve', 'Moderado', 'Moderado', 'Um pouco difícil', 'Difícil', 'Muito difícil', 'Quase máximo', 'Máximo'];
+  $('pseOut').textContent = `${pse} · ${words[pse]}`;
+  $('xpPreview').textContent = `+${duration ? workoutXP({ duration: Math.round(duration), pse }) : 0} XP`;
+  $('loadPreview').textContent = `${Math.round(duration) * pse} UA`;
+  $('paceOut').textContent = paceText(duration, Number($('fDistance').value));
+}
+
+function resetForm(keepDate = false) {
+  const date = $('fDate').value;
+  $('workoutForm').reset();
+  state.editingId = null;
+  state.focus.clear();
+  state.tags = [];
+  $('fDate').max = dateKey();
+  $('fDate').value = keepDate && date ? date : dateKey();
+  $('painWrap').hidden = state.phase !== 'injured';
+  renderFormChoices();
+  updatePreview();
+  refreshIcons();
+}
+
+function startEdit(id) {
+  const w = state.workouts.find((x) => x.id === id);
+  if (!w) return;
+  state.type = w.type;
+  resetForm();
+  state.editingId = id;
+  state.focus = new Set(w.focus);
+  state.tags = [...w.tags];
+  const values = { fDate: w.date, fDuration: w.duration, fPse: w.pse, fNotes: w.notes, fDistance: w.distance, fRounds: w.rounds, fWork: w.work, fRest: w.rest, fPain: w.pain };
+  Object.entries(values).forEach(([k, v]) => { $(k).value = v ?? ''; });
+  $('painWrap').hidden = state.phase !== 'injured' && w.pain === null;
+  renderTypeTabs();
+  renderFormChoices();
+  updatePreview();
+  refreshIcons();
+  $('workoutForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function saveWorkout(event) {
+  event.preventDefault();
+  if ($('fTags').value.trim()) { addTag($('fTags').value); $('fTags').value = ''; }
+  if (!state.focus.size) return toast(state.type === 'cardio' ? 'Escolha HIIT ou Contínuo.' : 'Selecione ao menos um foco.');
+  const date = $('fDate').value;
+  if (!isDateKey(date) || date > dateKey()) return toast('Informe uma data válida, até hoje.');
+
+  const previous = state.workouts.find((w) => w.id === state.editingId);
+  const cardio = state.type === 'cardio';
+  const hiit = cardio && state.focus.has('HIIT');
+  const workout = normalizeWorkout({
+    id: previous ? previous.id : uid(),
+    createdAt: previous ? previous.createdAt : Date.now(),
+    phase: previous ? previous.phase : state.phase,
+    type: state.type, date,
+    duration: $('fDuration').value, pse: $('fPse').value,
+    focus: [...state.focus], tags: state.tags, notes: $('fNotes').value.trim(),
+    distance: cardio ? $('fDistance').value : null,
+    rounds: hiit ? $('fRounds').value : null,
+    work: hiit ? $('fWork').value : null,
+    rest: hiit ? $('fRest').value : null,
+    pain: $('painWrap').hidden ? null : $('fPain').value
+  });
+  if (!workout) return toast('Verifique a duração (1 a 600 min).');
+
+  $('btnSave').disabled = true;
+  try {
+    const levelBefore = calcLevel(totalXP(buildDayIndex())).level;
+    await DB.put('workouts', workout);
+    state.workouts = state.workouts.filter((w) => w.id !== workout.id).concat(workout);
+    sortWorkouts();
+    const levelAfter = calcLevel(totalXP(buildDayIndex())).level;
+    resetForm(true);
+    renderData();
+    toast(levelAfter > levelBefore ? `Subiu para o nível ${levelAfter}! 🧤` : previous ? 'Treino atualizado.' : `Treino salvo: +${workoutXP(workout)} XP`);
+  } catch (err) {
+    console.error(err);
+    toast('Não foi possível salvar. Tente novamente.');
+  } finally {
+    $('btnSave').disabled = false;
+  }
+}
+
+/* ================= Treinos: histórico ================= */
+function setOptions(select, options) {
+  const current = select.value;
+  select.innerHTML = options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  select.value = options.some(([v]) => v === current) ? current : 'all';
+}
+
+function renderFilterOptions() {
+  setOptions($('flType'), [['all', 'Todas modalidades'], ...Object.entries(TYPES).map(([k, t]) => [k, t.label])]);
+  const type = $('flType').value;
+  const focus = type === 'all' ? Object.values(TYPES).flatMap((t) => t.focus) : TYPES[type].focus;
+  setOptions($('flFocus'), [['all', 'Todos os focos'], ...focus.map((f) => [f, f])]);
+  const tags = [...new Set(state.workouts.flatMap((w) => w.tags))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  // Prefixo evita conflito entre uma tag chamada "all" e a opção geral
+  setOptions($('flTag'), [['all', 'Todas as tags'], ...tags.map((t) => [`#${t}`, `#${t}`])]);
+}
+
+function renderHistory() {
+  renderFilterOptions();
+  const type = $('flType').value, focus = $('flFocus').value, period = $('flPeriod').value, tag = $('flTag').value;
+  const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const query = plain($('flSearch').value.trim());
+  const since = period === 'all' ? '' : addDays(dateKey(), -(Number(period) - 1));
+  const list = state.workouts.filter((w) =>
+    (type === 'all' || w.type === type) &&
+    (focus === 'all' || w.focus.includes(focus)) &&
+    (tag === 'all' || w.tags.includes(tag.slice(1))) &&
+    w.date >= since &&
+    (!query || plain([w.notes, ...w.tags, ...w.focus, TYPES[w.type].label].join(' ')).includes(query)));
+
+  const minutes = list.reduce((s, w) => s + w.duration, 0);
+  $('histCount').textContent = `${plural(list.length, 'sessão', 'sessões')} · ${minutes} min`;
+  $('btnMore').hidden = list.length <= state.limit;
+  $('historyList').innerHTML = list.length ? list.slice(0, state.limit).map((w) => {
+    const extra = [];
+    if (w.distance) extra.push(`${w.distance.toLocaleString('pt-BR')} km`, paceText(w.duration, w.distance));
+    if (w.rounds) extra.push(`${w.rounds} tiros`);
+    if (w.work !== null) extra.push(`${w.work}s esforço`);
+    if (w.rest !== null) extra.push(`${w.rest}s pausa`);
+    if (w.pain !== null) extra.push(`Dor ${w.pain}/10`);
+    return `
+    <li class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+      <div class="flex items-start gap-3">
+        <span class="mt-0.5 text-accent">${icon(TYPES[w.type].icon)}</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-bold">${TYPES[w.type].label} · ${fmtDate(w.date)}</p>
+          <p class="text-xs text-slate-400">${w.duration} min · PSE ${w.pse} · ${w.duration * w.pse} UA · <span class="text-accent font-semibold">+${workoutXP(w)} XP</span></p>
+        </div>
+        <button type="button" data-edit="${esc(w.id)}" class="p-2 rounded-lg text-slate-400 hover:bg-slate-800" aria-label="Editar treino">${icon('pencil', 'w-4 h-4')}</button>
+        <button type="button" data-delete="${esc(w.id)}" class="p-2 rounded-lg text-red-400 hover:bg-red-500/10" aria-label="Excluir treino">${icon('trash-2', 'w-4 h-4')}</button>
+      </div>
+      <div class="mt-2 flex flex-wrap gap-1">
+        ${w.focus.map((f) => `<span class="text-[11px] rounded-full bg-accent/15 text-accent px-2 py-0.5">${esc(f)}</span>`).join('')}
+        ${w.tags.map((t) => `<button type="button" data-filter-tag="${esc(t)}" class="text-[11px] rounded-full bg-slate-800 text-slate-300 px-2 py-0.5">#${esc(t)}</button>`).join('')}
+        <span class="text-[11px] rounded-full border border-slate-700 text-slate-500 px-2 py-0.5">${PHASES[w.phase].short}</span>
+      </div>
+      ${extra.length ? `<p class="mt-2 text-xs text-slate-400">${extra.join(' · ')}</p>` : ''}
+      ${w.notes ? `<p class="mt-2 text-sm text-slate-300 whitespace-pre-wrap break-words">${esc(w.notes)}</p>` : ''}
+    </li>`;
+  }).join('') : `<li class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-500">${state.workouts.length ? 'Nenhum treino corresponde aos filtros.' : 'Seu histórico aparecerá aqui após o primeiro treino.'}</li>`;
+  refreshIcons();
+}
+
+async function deleteWorkout(id) {
+  const w = state.workouts.find((x) => x.id === id);
+  if (!w) return;
+  const ok = await ask('Excluir treino?', `${TYPES[w.type].label} de ${fmtDate(w.date)}. O XP, o streak e o heatmap serão recalculados.`, [{ label: 'Excluir', value: 'yes', danger: true }]);
+  if (!ok) return;
+  try {
+    await DB.delete('workouts', id);
+    state.workouts = state.workouts.filter((x) => x.id !== id);
+    if (state.editingId === id) resetForm();
+    renderData();
+    toast('Treino excluído.');
+  } catch (err) {
+    console.error(err);
+    toast('Não foi possível excluir.');
+  }
+}
+
+/* ================= Backup ================= */
+async function exportJSON() {
+  try {
+    await loadState();
+    const payload = {
+      app: 'GK Trainer', version: DB_VERSION, exportedAt: new Date().toISOString(),
+      data: { workouts: state.workouts, daily: Object.values(state.daily), settings: [{ key: 'phase', value: state.phase }] }
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    const now = new Date();
+    a.href = url;
+    a.download = `GK Trainer_backup_${dateKey(now)}_${pad(now.getHours())}h${pad(now.getMinutes())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Backup gerado.');
+  } catch (err) {
+    console.error(err);
+    toast('Falha ao exportar o backup.');
+  }
+}
+
+async function importJSON(file) {
+  try {
+    if (file.size > 20 * 1024 * 1024) throw new Error('Arquivo maior que 20 MB.');
+    let json;
+    try { json = JSON.parse(await file.text()); } catch { throw new Error('O arquivo não é um JSON válido.'); }
+    const data = json && json.data;
+    if (!json || json.app !== 'GK Trainer' || !data || !Array.isArray(data.workouts) || !Array.isArray(data.daily)) {
+      throw new Error('Este não é um backup do GK Trainer.');
+    }
+    if (Number(json.version) > DB_VERSION) throw new Error('Backup criado por uma versão mais nova do app.');
+    const clean = {
+      workouts: data.workouts.map(normalizeWorkout).filter(Boolean),
+      daily: data.daily.map(normalizeDaily).filter(Boolean),
+      settings: (Array.isArray(data.settings) ? data.settings : []).filter((s) => s && s.key === 'phase' && PHASES[s.value]).map((s) => ({ key: 'phase', value: s.value }))
+    };
+    const skipped = data.workouts.length + data.daily.length - clean.workouts.length - clean.daily.length;
+    if (skipped && !clean.workouts.length && !clean.daily.length) throw new Error('Nenhum registro válido no arquivo.');
+
+    const mode = await ask('Importar backup',
+      `${plural(clean.workouts.length, 'treino', 'treinos')} e ${plural(clean.daily.length, 'checklist', 'checklists')} encontrados${skipped ? ` (${skipped} inválidos serão ignorados)` : ''}. "Mesclar" mantém os dados atuais e atualiza os repetidos. "Substituir" apaga os dados atuais.`,
+      [{ label: 'Substituir', value: 'replace', danger: true }, { label: 'Mesclar', value: 'merge' }]);
+    if (!mode) return;
+    const replace = mode === 'replace';
+    if (!replace) clean.settings = []; // mesclagem preserva a fase atual
+
+    await DB.restore(clean, replace);
+    if (DB.conn) {
+      await loadState();
+    } else {
+      const byId = new Map((replace ? [] : state.workouts).map((w) => [w.id, w]));
+      clean.workouts.forEach((w) => byId.set(w.id, w));
+      state.workouts = [...byId.values()];
+      sortWorkouts();
+      if (replace) { state.daily = {}; state.phase = clean.settings[0] ? clean.settings[0].value : 'season'; }
+      clean.daily.forEach((d) => { state.daily[d.date] = d; });
+    }
+    state.selectedDay = null;
+    resetForm();
+    renderPhase();
+    renderData();
+    toast('Backup restaurado.');
+  } catch (err) {
+    console.error(err);
+    toast(err.message || 'Falha ao importar.');
+  }
+}
+
+/* ================= Navegação e eventos ================= */
+function renderData() {
+  renderDashboard();
+  renderHistory();
+  refreshIcons();
+}
+
+function showView(id) {
+  const view = VIEWS.find((v) => v.id === id) || VIEWS[0];
+  state.view = view.id;
+  document.querySelectorAll('.view').forEach((s) => { s.hidden = s.id !== `view-${view.id}`; });
+  $('pageTitle').textContent = view.label;
+  renderNav();
+  refreshIcons();
+  window.scrollTo(0, 0);
+}
+
+function navigate(id) {
+  showView(id);
+  try { history.replaceState(null, '', `#${state.view}`); } catch { /* ambientes isolados */ }
+}
+
+async function setPhase(phase) {
+  if (!PHASES[phase] || phase === state.phase) return;
+  try {
+    await DB.put('settings', { key: 'phase', value: phase });
+    state.phase = phase;
+    renderPhase();
+    refreshIcons();
+    toast(`Fase alterada: ${PHASES[phase].label}`);
+  } catch (err) {
+    console.error(err);
+    toast('Não foi possível salvar a fase.');
+  }
+}
+
+let checkQueue = Promise.resolve();
+function toggleCheck(key) {
+  // Fila evita que toques rápidos sobrescrevam uns aos outros
+  checkQueue = checkQueue.then(async () => {
+    const today = dateKey();
+    const next = { ...(state.daily[today] || normalizeDaily({ date: today })) };
+    next[key] = !next[key];
+    await DB.put('daily', next);
+    state.daily[today] = next;
+    state.selectedDay = null;
+    renderDashboard();
+    refreshIcons();
+    const btn = document.querySelector(`[data-check="${key}"]`);
+    if (btn) btn.focus({ preventScroll: true });
+  }).catch((err) => { console.error(err); toast('Não foi possível salvar o checklist.'); });
+}
+
+function bindEvents() {
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('button');
+    if (!el) return;
+    const d = el.dataset;
+    if (d.go) navigate(d.go);
+    else if (d.phaseKey) setPhase(d.phaseKey);
+    else if (d.check) {
+      if (d.auto) toast('Marcado automaticamente: há treino registrado hoje.');
+      else toggleCheck(d.check);
+    } else if (d.day) {
+      state.selectedDay = d.day;
+      renderHeatmap(buildDayIndex());
+    } else if (d.type) {
+      if (d.type === state.type) return;
+      if (state.editingId) resetForm();
+      state.type = d.type;
+      state.focus.clear();
+      renderTypeTabs();
+      renderFormChoices();
+      updatePreview();
+      refreshIcons();
+    } else if (d.focus) {
+      const had = state.focus.has(d.focus);
+      if (state.type === 'cardio') state.focus.clear();
+      if (had) state.focus.delete(d.focus); else state.focus.add(d.focus);
+      renderFormChoices();
+    } else if (d.addTag) addTag(d.addTag);
+    else if (d.removeTag) { state.tags = state.tags.filter((t) => t !== d.removeTag); renderTags(); }
+    else if (d.filterTag) { $('flTag').value = `#${d.filterTag}`; state.limit = 20; renderHistory(); }
+    else if (d.edit) startEdit(d.edit);
+    else if (d.delete) deleteWorkout(d.delete);
+  });
+
+  $('workoutForm').addEventListener('submit', saveWorkout);
+  $('workoutForm').addEventListener('input', updatePreview);
+  $('btnCancelEdit').addEventListener('click', () => resetForm());
+  $('btnAddTag').addEventListener('click', () => { addTag($('fTags').value); $('fTags').value = ''; $('fTags').focus(); });
+  $('fTags').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ',') return;
+    e.preventDefault();
+    addTag(e.target.value);
+    e.target.value = '';
+  });
+  // Teclados Android nem sempre enviam keydown para a vírgula
+  $('fTags').addEventListener('input', (e) => {
+    if (e.target.value.includes(',')) { addTag(e.target.value); e.target.value = ''; }
+  });
+
+  ['flType', 'flFocus', 'flPeriod', 'flTag'].forEach((id) => $(id).addEventListener('change', () => { state.limit = 20; renderHistory(); }));
+  $('flSearch').addEventListener('input', () => { state.limit = 20; renderHistory(); });
+  $('btnClearFilters').addEventListener('click', () => {
+    ['flType', 'flFocus', 'flPeriod', 'flTag'].forEach((id) => { $(id).value = 'all'; });
+    $('flSearch').value = '';
+    state.limit = 20;
+    renderHistory();
+  });
+  $('btnMore').addEventListener('click', () => { state.limit += 20; renderHistory(); });
+
+  $('btnExport').addEventListener('click', exportJSON);
+  $('btnImport').addEventListener('click', () => $('fileImport').click());
+  $('fileImport').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) await importJSON(file);
+  });
+
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+  // Atualiza o app na virada do dia ou ao voltar para a aba
+  const checkDay = () => {
+    const today = dateKey();
+    if (today === state.today) return;
+    if ($('fDate').value === state.today && !state.editingId) $('fDate').value = today;
+    $('fDate').max = today;
+    state.today = today;
+    state.selectedDay = null;
+    renderData();
+  };
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) return;
+    try { await loadState(); renderPhase(); checkDay(); renderData(); } catch (err) { console.error(err); }
+  });
+  setInterval(checkDay, 60000);
+}
+
+/* ================= Inicialização ================= */
+async function init() {
+  state.today = dateKey();
+  try {
+    await DB.open();
+    await loadState();
+    $('dbStatus').textContent = 'Dados salvos localmente';
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch (err) {
+    console.error(err);
+    DB.conn = null;
+    $('dbStatus').textContent = 'Modo temporário';
+    $('storageWarning').hidden = false;
+  }
+  bindEvents();
+  renderPlaceholders();
+  renderTypeTabs();
+  resetForm();
+  renderPhase();
+  showView(location.hash.slice(1) || 'dashboard');
+  renderData();
+}
+
+init();
+</script>
+</body>
+</html>

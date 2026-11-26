@@ -39,7 +39,11 @@ function normalizeDaily(d) {
 
 async function loadState() {
   if (!DB.conn) return;
-  const [workouts, daily, settings] = await Promise.all(STORES.map((s) => DB.getAll(s)));
+  const [workouts, daily, settings, matches, takers] = await Promise.all(STORES.map((s) => DB.getAll(s)));
+  state.matches = matches.map(normalizeMatch).filter(Boolean);
+  sortMatches();
+  state.takers = takers.map(normalizeTaker).filter(Boolean);
+  sortTakers();
   state.workouts = workouts.map(normalizeWorkout).filter(Boolean);
   sortWorkouts();
   state.daily = {};

@@ -4,6 +4,7 @@
 function renderData() {
   renderDashboard();
   renderHistory();
+  renderGames();
   refreshIcons();
 }
 
@@ -112,6 +113,8 @@ function bindEvents() {
   });
   $('btnMore').addEventListener('click', () => { state.limit += 20; renderHistory(); });
 
+  bindGameEvents();
+
   $('btnExport').addEventListener('click', exportJSON);
   $('btnImport').addEventListener('click', () => $('fileImport').click());
   $('fileImport').addEventListener('change', async (e) => {
@@ -128,6 +131,7 @@ function bindEvents() {
     if (today === state.today) return;
     if ($('fDate').value === state.today && !state.editingId) $('fDate').value = today;
     $('fDate').max = today;
+    rollGameDates(today);
     state.today = today;
     state.selectedDay = null;
     renderData();
@@ -157,6 +161,7 @@ async function init() {
   renderPlaceholders();
   renderTypeTabs();
   resetForm();
+  resetGames();
   renderPhase();
   showView(location.hash.slice(1) || 'dashboard');
   renderData();

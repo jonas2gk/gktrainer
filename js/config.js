@@ -2,8 +2,8 @@
 
 /* ================= Configuração ================= */
 const DB_NAME = 'GK Trainer_DB';
-const DB_VERSION = 1;
-const STORES = ['workouts', 'daily', 'settings'];
+const DB_VERSION = 2;
+const STORES = ['workouts', 'daily', 'settings', 'matches', 'takers'];
 
 const PHASES = {
   offseason: { label: 'Fora de Temporada', short: 'Off-season', icon: 'sun',
@@ -29,9 +29,7 @@ const TYPES = {
 const VIEWS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Início', icon: 'layout-dashboard' },
   { id: 'treinos', label: 'Treinos', short: 'Treinos', icon: 'dumbbell' },
-  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list',
-    desc: 'Registro de partidas e desempenho do goleiro.',
-    modules: ['Ficha da partida', 'Defesas e gols sofridos', 'Mapa de finalizações', 'Estudo de cobradores de pênalti'] },
+  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list' },
   { id: 'saude', label: 'Saúde & Lesões', short: 'Saúde', icon: 'heart-pulse',
     desc: 'Acompanhamento físico, dor e retorno ao jogo.',
     modules: ['Diário de dor', 'Protocolo de retorno', 'Sono e recuperação', 'Testes de mobilidade'] },

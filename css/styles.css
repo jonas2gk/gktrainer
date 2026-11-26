@@ -24,3 +24,15 @@ input[type="range"] { accent-color: rgb(var(--accent)); }
 dialog { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 1rem; width: min(92vw, 26rem); padding: 1.25rem; }
 dialog::backdrop { background: rgb(0 0 0 / .7); }
 @media (prefers-reduced-motion: no-preference) { .bar { transition: width .5s ease; } }
+
+/* Jogos & Scout */
+.court-wrap { max-width: 26rem; margin: 0 auto; }
+.court { display: block; width: 100%; height: auto; border-radius: .75rem; background: #0b2537; }
+.court.pick { cursor: crosshair; touch-action: manipulation; }
+.goal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; max-width: 26rem; margin: 0 auto; padding: 6px 6px 0; border: 5px solid #e2e8f0; border-bottom: 0; border-radius: .5rem .5rem 0 0; }
+.zone { min-height: 3.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: .375rem; background: #1e293b; font-size: .75rem; text-align: center; line-height: 1.25; }
+button.zone[aria-pressed="true"] { background: rgb(var(--accent)); color: #020617; font-weight: 700; }
+.legend-dot { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: 999px; }
+.legend-save { background: #34d399; }
+.legend-goal { background: #f87171; border-radius: 2px; transform: rotate(45deg); }
+.legend-miss { border: 2px solid #cbd5e1; }

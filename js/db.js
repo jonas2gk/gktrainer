@@ -16,6 +16,9 @@ const DB = {
         }
         if (!db.objectStoreNames.contains('daily')) db.createObjectStore('daily', { keyPath: 'date' });
         if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+        // Versão 2: Jogos & Scout
+        if (!db.objectStoreNames.contains('matches')) db.createObjectStore('matches', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('takers')) db.createObjectStore('takers', { keyPath: 'id' });
       };
       req.onsuccess = () => {
         this.conn = req.result;
@@ -43,10 +46,11 @@ const DB = {
   delete(store, key) { return this.tx([store], 'readwrite', (t) => { t.objectStore(store).delete(key); }); },
   restore(data, replace) {
     return this.tx(STORES, 'readwrite', (t) => {
-      if (replace) STORES.forEach((s) => t.objectStore(s).clear());
-      data.workouts.forEach((w) => t.objectStore('workouts').put(w));
-      data.daily.forEach((d) => t.objectStore('daily').put(d));
-      data.settings.forEach((s) => t.objectStore('settings').put(s));
+      // Coleções ausentes no backup (versões antigas) são preservadas
+      STORES.filter((s) => data[s]).forEach((s) => {
+        if (replace) t.objectStore(s).clear();
+        data[s].forEach((item) => t.objectStore(s).put(item));
+      });
     });
   }
 };

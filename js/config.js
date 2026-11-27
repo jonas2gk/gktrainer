@@ -2,10 +2,11 @@
 
 /* ================= Configuração ================= */
 const DB_NAME = 'GK Trainer_DB';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
+const GAME_STORES = ['matches', 'takers'];
 const HEALTH_STORES = ['pain', 'sleep', 'mobility', 'rehab'];
 const NUTRITION_STORES = ['intake', 'supplements', 'meals', 'body'];
-const DATA_STORES = [...HEALTH_STORES, ...NUTRITION_STORES];
+const DATA_STORES = [...GAME_STORES, ...HEALTH_STORES, ...NUTRITION_STORES];
 const STORES = ['workouts', 'daily', 'settings', ...DATA_STORES];
 /* Stores com um registro por dia; as demais usam "id" */
 const DATE_KEYED = ['sleep', 'intake', 'body'];
@@ -35,9 +36,7 @@ const TYPES = {
 const VIEWS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Início', icon: 'layout-dashboard' },
   { id: 'treinos', label: 'Treinos', short: 'Treinos', icon: 'dumbbell' },
-  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list',
-    desc: 'Registro de partidas e desempenho do goleiro.',
-    modules: ['Ficha da partida', 'Defesas e gols sofridos', 'Mapa de finalizações', 'Estudo de cobradores de pênalti'] },
+  { id: 'jogos', label: 'Jogos & Scout', short: 'Jogos', icon: 'clipboard-list' },
   { id: 'saude', label: 'Saúde & Lesões', short: 'Saúde', icon: 'heart-pulse' },
   { id: 'nutricao', label: 'Nutrição', short: 'Nutrição', icon: 'apple' },
   { id: 'metas', label: 'Metas & Evolução', short: 'Metas', icon: 'target',

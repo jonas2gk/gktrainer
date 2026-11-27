@@ -16,7 +16,7 @@ const DB = {
         }
         if (!db.objectStoreNames.contains('daily')) db.createObjectStore('daily', { keyPath: 'date' });
         if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
-        // Versão 2: Saúde & Lesões · Versão 3: Nutrição
+        // Cria o que faltar: Jogos & Scout, Saúde e Nutrição (versão 4 devolve matches e takers)
         DATA_STORES.forEach((name) => {
           if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: keyOf(name) });
         });

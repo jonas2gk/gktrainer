@@ -123,6 +123,7 @@ function normalizeSetting(s) {
 }
 
 const NORMALIZERS = {
+  matches: normalizeMatch, takers: normalizeTaker,
   pain: normalizePain, sleep: normalizeSleep, mobility: normalizeTest, rehab: normalizeRehab,
   intake: normalizeIntake, supplements: normalizeSupplement, meals: normalizeMeal, body: normalizeBody
 };
@@ -134,6 +135,7 @@ function setStoreState(store, records) {
     return;
   }
   const order = {
+    takers: (a, b) => a.name.localeCompare(b.name, 'pt-BR'),
     rehab: (a, b) => b.startDate.localeCompare(a.startDate) || b.createdAt - a.createdAt,
     supplements: (a, b) => a.createdAt - b.createdAt,
     meals: (a, b) => MEAL_MOMENTS.indexOf(a.moment) - MEAL_MOMENTS.indexOf(b.moment) || a.createdAt - b.createdAt

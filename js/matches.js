@@ -34,7 +34,6 @@ async function removeRecord(store, id) {
 
 const options = (entries, selected) => entries.map(([v, l]) => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(l)}</option>`).join('');
 const statCards = (items) => items.map(([k, v]) => `<div class="rounded-xl bg-slate-900 border border-slate-800 p-3"><p class="text-xs text-slate-500">${k}</p><p class="text-2xl font-black">${v}</p></div>`).join('');
-const emptyItem = (msg) => `<li class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-500">${msg}</li>`;
 const iconButton = (action, id, name, label, danger) =>
   `<button type="button" data-g="${action}" data-id="${esc(id)}" class="p-2 rounded-lg ${danger ? 'text-red-400 hover:bg-red-500/10' : 'text-slate-400 hover:bg-slate-800'}" aria-label="${label}">${icon(name, 'w-4 h-4')}</button>`;
 const matchLabel = (m) => `${fmtDate(m.date, { day: '2-digit', month: '2-digit', year: '2-digit' })} · ${m.opponent}`;
@@ -95,7 +94,7 @@ function renderMatches() {
 function resetMatchForm() {
   $('matchForm').reset();
   game.editingMatch = null;
-  $('mDate').max = $('mDate').value = dateKey();
+  $('matchDate').max = $('matchDate').value = dateKey();
   $('mVenue').innerHTML = options(Object.entries(VENUES), 'home');
   $('matchFormTitle').textContent = 'Nova partida';
   $('btnSaveMatch').textContent = 'Salvar partida';
@@ -107,7 +106,7 @@ function editMatch(id) {
   if (!m) return;
   resetMatchForm();
   game.editingMatch = id;
-  const values = { mOpponent: m.opponent, mDate: m.date, mVenue: m.venue, mCompetition: m.competition, mFor: m.goalsFor, mAgainst: m.goalsAgainst, mMinutes: m.minutes, mRating: m.rating, mNotes: m.notes };
+  const values = { mOpponent: m.opponent, matchDate: m.date, mVenue: m.venue, mCompetition: m.competition, mFor: m.goalsFor, mAgainst: m.goalsAgainst, mMinutes: m.minutes, mRating: m.rating, matchNotes: m.notes };
   Object.entries(values).forEach(([k, v]) => { $(k).value = v ?? ''; });
   $('matchFormTitle').textContent = 'Editar partida';
   $('btnSaveMatch').textContent = 'Salvar alterações';
@@ -118,7 +117,7 @@ function editMatch(id) {
 function saveMatch(event) {
   event.preventDefault();
   if (!$('mOpponent').value.trim()) return toast('Informe o adversário.');
-  const date = $('mDate').value;
+  const date = $('matchDate').value;
   if (!isDateKey(date) || date > dateKey()) return toast('Informe uma data válida, até hoje.');
   $('btnSaveMatch').disabled = true;
   queueGame(async () => {
@@ -128,7 +127,7 @@ function saveMatch(event) {
       shots: previous ? previous.shots : [], date,
       opponent: $('mOpponent').value, venue: $('mVenue').value, competition: $('mCompetition').value,
       goalsFor: $('mFor').value, goalsAgainst: $('mAgainst').value,
-      minutes: $('mMinutes').value, rating: $('mRating').value, notes: $('mNotes').value
+      minutes: $('mMinutes').value, rating: $('mRating').value, notes: $('matchNotes').value
     });
     await storeRecord('matches', match);
     if (!previous) { game.matchId = match.id; resetShotForm(); }
@@ -161,8 +160,8 @@ function resetGames() {
 }
 
 function rollGameDates(today) {
-  ['mDate', 'kDate'].forEach((id) => {
-    if ($(id).value === state.today && !(id === 'mDate' && game.editingMatch)) $(id).value = today;
+  ['matchDate', 'kDate'].forEach((id) => {
+    if ($(id).value === state.today && !(id === 'matchDate' && game.editingMatch)) $(id).value = today;
     $(id).max = today;
   });
 }

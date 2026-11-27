@@ -4,6 +4,7 @@
 function renderData() {
   renderDashboard();
   renderHistory();
+  renderGames();
   renderHealth();
   renderNutrition();
   refreshIcons();
@@ -133,6 +134,7 @@ function bindEvents() {
     if (today === state.today) return;
     if ($('fDate').value === state.today && !state.editingId) $('fDate').value = today;
     $('fDate').max = today;
+    rollGameDates(today);
     rollHealthDates(state.today, today);
     rollNutritionDates(state.today, today);
     state.today = today;
@@ -161,11 +163,13 @@ async function init() {
     $('storageWarning').hidden = false;
   }
   bindEvents();
+  bindGameEvents();
   bindHealthEvents();
   bindNutritionEvents();
   renderPlaceholders();
   renderTypeTabs();
   resetForm();
+  resetGames();
   setupHealth();
   setupNutrition();
   renderPhase();

@@ -438,7 +438,161 @@
     </section>
 
     <!-- PLACEHOLDERS -->
-    <section id="view-jogos" class="view" hidden></section>
+    <!-- JOGOS & SCOUT -->
+    <section id="view-jogos" class="view space-y-4" hidden>
+      <div id="gameTabs" role="group" aria-label="Seções de Jogos e Scout" class="grid grid-cols-4 gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1"></div>
+
+      <!-- Ficha da partida -->
+      <div id="panel-matches" class="space-y-4">
+        <div id="matchStats" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+        <div class="grid gap-4 lg:grid-cols-5 items-start">
+          <form id="matchForm" class="card lg:col-span-2 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 id="matchFormTitle" class="font-bold">Nova partida</h2>
+              <button id="btnCancelMatch" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
+            </div>
+            <div><label class="label" for="mOpponent">Adversário</label><input id="mOpponent" class="field" type="text" maxlength="60" required autocomplete="off"></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="label" for="matchDate">Data</label><input id="matchDate" class="field" type="date" required></div>
+              <div><label class="label" for="mVenue">Mando</label><select id="mVenue" class="field"></select></div>
+            </div>
+            <div><label class="label" for="mCompetition">Competição</label><input id="mCompetition" class="field" type="text" maxlength="60" placeholder="Opcional"></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="label" for="mFor">Gols da sua equipe</label><input id="mFor" class="field" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—"></div>
+              <div><label class="label" for="mAgainst">Gols do adversário</label><input id="mAgainst" class="field" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—"></div>
+              <div><label class="label" for="mMinutes">Minutos em quadra</label><input id="mMinutes" class="field" type="number" min="0" max="120" step="1" inputmode="numeric" placeholder="Opcional"></div>
+              <div><label class="label" for="mRating">Sua nota (0 a 10)</label><input id="mRating" class="field" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="Opcional"></div>
+            </div>
+            <div><label class="label" for="matchNotes">Diário do jogo</label><textarea id="matchNotes" class="field" rows="3" maxlength="2000" placeholder="O que funcionou, o que ajustar…"></textarea></div>
+            <button id="btnSaveMatch" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Salvar partida</button>
+          </form>
+          <div class="card lg:col-span-3">
+            <h2 class="font-bold mb-3">Partidas</h2>
+            <ul id="matchList" class="space-y-3"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Defesas e gols sofridos -->
+      <div id="panel-scout" class="space-y-4" hidden>
+        <div id="scoutEmpty" class="card text-center text-sm text-slate-400">
+          <p>Cadastre uma partida para começar o scout.</p>
+          <button type="button" data-g="tab" data-value="matches" class="mt-3 rounded-xl bg-accent text-slate-950 font-bold px-4 py-2">Criar partida</button>
+        </div>
+        <div id="scoutBody" class="space-y-4">
+          <div class="card"><label class="label" for="scoutMatch">Partida</label><select id="scoutMatch" class="field"></select></div>
+          <div id="scoutStats" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+          <p id="scoutWarning" hidden class="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200"></p>
+          <div class="grid gap-4 lg:grid-cols-2 items-start">
+            <form id="shotForm" class="card space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 id="shotFormTitle" class="font-bold">Nova finalização</h2>
+                <button id="btnCancelShot" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
+              </div>
+              <fieldset><legend class="label">Resultado</legend><div id="shotResults" class="grid grid-cols-4 gap-2"></div></fieldset>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="label" for="sPeriod">Período</label><select id="sPeriod" class="field"></select></div>
+                <div><label class="label" for="sMinute">Minuto</label><input id="sMinute" class="field" type="number" min="0" max="60" step="1" inputmode="numeric" placeholder="Opcional"></div>
+                <div class="col-span-2"><label class="label" for="sSituation">Situação</label><select id="sSituation" class="field"></select></div>
+              </div>
+              <div id="sTakerWrap" hidden><label class="label" for="sTaker">Cobrador</label><select id="sTaker" class="field"></select>
+                <p class="mt-1 text-xs text-slate-500">Cadastre cobradores na aba Pênaltis. A cobrança entra no estudo dele.</p></div>
+              <div>
+                <p class="label">De onde saiu o chute (toque na quadra)</p>
+                <div id="shotCourt" class="court-wrap"></div>
+                <button id="btnClearSpot" type="button" class="mt-1 text-xs text-accent font-semibold">Limpar posição</button>
+              </div>
+              <div id="shotZoneWrap">
+                <p class="label">Onde a bola foi no gol (visão do goleiro)</p>
+                <div id="shotZones" class="goal"></div>
+              </div>
+              <div id="sSaveWrap"><label class="label" for="sBody">Recurso da defesa</label><select id="sBody" class="field"></select></div>
+              <button id="btnSaveShot" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Registrar finalização</button>
+            </form>
+            <div class="card">
+              <h2 class="font-bold mb-3">Lances da partida</h2>
+              <ul id="shotList" class="space-y-2"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mapa de finalizações -->
+      <div id="panel-map" class="space-y-4" hidden>
+        <div class="card grid gap-2 sm:grid-cols-3">
+          <select id="mapMatch" class="field" aria-label="Filtrar por partida"></select>
+          <select id="mapResult" class="field" aria-label="Filtrar por resultado"></select>
+          <select id="mapSituation" class="field" aria-label="Filtrar por situação"></select>
+        </div>
+        <div class="grid gap-4 lg:grid-cols-2 items-start">
+          <article class="card">
+            <h2 class="font-bold">Origem dos chutes</h2>
+            <p id="mapCount" class="text-xs text-slate-400 mb-3"></p>
+            <div id="mapCourt" class="court-wrap"></div>
+            <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-300">
+              <span><span class="legend-dot legend-save"></span>Defesa</span>
+              <span><span class="legend-dot legend-goal"></span>Gol</span>
+              <span><span class="legend-dot legend-miss"></span>Fora ou trave</span>
+            </div>
+          </article>
+          <div class="space-y-4">
+            <article class="card">
+              <h2 class="font-bold mb-1">Zonas do gol</h2>
+              <p class="text-xs text-slate-400 mb-3">Defesas (D) e gols (G) por zona, na visão do goleiro.</p>
+              <div id="mapZones" class="goal"></div>
+            </article>
+            <article class="card">
+              <h2 class="font-bold mb-3">Aproveitamento por situação</h2>
+              <div id="mapBreakdown" class="space-y-3"></div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cobradores de pênalti -->
+      <div id="panel-takers" class="grid gap-4 lg:grid-cols-5 items-start" hidden>
+        <div class="lg:col-span-2 space-y-4">
+          <form id="takerForm" class="card space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 id="takerFormTitle" class="font-bold">Novo cobrador</h2>
+              <button id="btnCancelTaker" type="button" hidden class="text-sm text-slate-400 underline">Cancelar edição</button>
+            </div>
+            <div><label class="label" for="tName">Nome</label><input id="tName" class="field" type="text" maxlength="60" required autocomplete="off"></div>
+            <div><label class="label" for="tTeam">Equipe</label><input id="tTeam" class="field" type="text" maxlength="60" placeholder="Opcional"></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="label" for="tNumber">Camisa</label><input id="tNumber" class="field" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="Opcional"></div>
+              <div><label class="label" for="tFoot">Pé de chute</label><select id="tFoot" class="field"></select></div>
+            </div>
+            <div><label class="label" for="tNotes">Observações</label><textarea id="tNotes" class="field" rows="2" maxlength="1000" placeholder="Corrida, olhar, paradinha…"></textarea></div>
+            <button id="btnSaveTaker" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Salvar cobrador</button>
+          </form>
+          <div class="card"><h2 class="font-bold mb-3">Cobradores</h2><ul id="takerList" class="space-y-2"></ul></div>
+        </div>
+        <div class="lg:col-span-3 space-y-4">
+          <p id="takerEmpty" class="card text-sm text-slate-400">Cadastre ou selecione um cobrador para ver o estudo.</p>
+          <div id="takerDetail" class="space-y-4" hidden>
+            <article class="card space-y-3">
+              <div id="takerHeader"></div>
+              <div id="takerStats" class="grid grid-cols-3 gap-2"></div>
+              <p id="takerTendency" class="rounded-xl border border-accent/30 bg-accent/10 p-3 text-sm"></p>
+              <div><p class="label">Onde ele chuta (visão do goleiro)</p><div id="takerZones" class="goal"></div></div>
+            </article>
+            <form id="kickForm" class="card space-y-3">
+              <h2 class="font-bold">Anotar cobrança observada</h2>
+              <p class="text-xs text-slate-500">Para vídeos e jogos de outros. Cobranças contra você, registradas no Scout, já aparecem aqui.</p>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="label" for="kDate">Data</label><input id="kDate" class="field" type="date" required></div>
+                <div><label class="label" for="kMark">Marca</label><select id="kMark" class="field"></select></div>
+              </div>
+              <fieldset><legend class="label">Resultado</legend><div id="kickResults" class="grid grid-cols-4 gap-2"></div></fieldset>
+              <div id="kickZoneWrap"><p class="label">Direção no gol</p><div id="kickZones" class="goal"></div></div>
+              <button id="btnSaveKick" type="submit" class="w-full rounded-xl bg-accent text-slate-950 font-bold py-3 disabled:opacity-50">Registrar cobrança</button>
+            </form>
+            <div class="card"><h2 class="font-bold mb-3">Cobranças</h2><ul id="kickList" class="space-y-2"></ul></div>
+          </div>
+        </div>
+      </div>
+    </section>
     <section id="view-metas" class="view" hidden></section>
   </main>
 </div>
@@ -459,6 +613,7 @@
 <script src="js/utils.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/db.js"></script>
+<script src="js/games-data.js"></script>
 <script src="js/data.js"></script>
 <script src="js/gamification.js"></script>
 <script src="js/layout.js"></script>
@@ -471,6 +626,9 @@
 <script src="js/health-sleep.js"></script>
 <script src="js/health-tests.js"></script>
 <script src="js/nutrition.js"></script>
+<script src="js/matches.js"></script>
+<script src="js/scout.js"></script>
+<script src="js/takers.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/app.js"></script>
 </body>

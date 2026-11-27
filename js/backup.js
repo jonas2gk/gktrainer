@@ -52,8 +52,8 @@ async function importJSON(file) {
       const n = found.reduce((sum, s) => sum + clean[s].length, 0);
       return found.length ? `, ${plural(n, `registro de ${label}`, `registros de ${label}`)}` : '';
     };
-    const extraText = countText(HEALTH_STORES, 'saúde') + countText(NUTRITION_STORES, 'nutrição');
-    const keepText = present.length < DATA_STORES.length ? ' Dados de saúde ou nutrição ausentes no arquivo serão mantidos.' : '';
+    const extraText = countText(GAME_STORES, 'jogos') + countText(HEALTH_STORES, 'saúde') + countText(NUTRITION_STORES, 'nutrição');
+    const keepText = present.length < DATA_STORES.length ? ' Dados de jogos, saúde ou nutrição ausentes no arquivo serão mantidos.' : '';
 
     const mode = await ask('Importar backup',
       `Encontrados: ${plural(clean.workouts.length, 'treino', 'treinos')}, ${plural(clean.daily.length, 'checklist', 'checklists')}${extraText}${skipped ? ` (${skipped} inválidos serão ignorados)` : ''}. "Mesclar" mantém os dados atuais e atualiza os repetidos. "Substituir" apaga os dados atuais.${keepText}`,
@@ -88,6 +88,7 @@ async function importJSON(file) {
     }
     state.selectedDay = null;
     resetForm();
+    resetGames();
     resetHealthForms();
     resetNutritionForms();
     renderPhase();

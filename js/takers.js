@@ -1,7 +1,8 @@
 'use strict';
 
 /* ================= Estudo de cobradores de pênalti ================= */
-const currentTaker = () => state.takers.find((t) => t.id === game.takerId) || null;
+/* Sem escolha (ex.: ao reabrir o app), mostra o primeiro cobrador */
+const currentTaker = () => state.takers.find((t) => t.id === game.takerId) || state.takers[0] || null;
 
 /* Une as cobranças anotadas à mão com as registradas no scout das partidas */
 function kicksOf(taker) {
@@ -26,6 +27,8 @@ function tendencyText(kicks) {
 }
 
 function renderTakers() {
+  const taker = currentTaker();
+  game.takerId = taker ? taker.id : null;
   $('takerList').innerHTML = state.takers.length ? state.takers.map((t) => `
     <li class="flex items-center gap-1 rounded-xl bg-slate-950 border p-2 ${t.id === game.takerId ? 'border-accent' : 'border-slate-800'}">
       <button type="button" data-g="select-taker" data-id="${esc(t.id)}" aria-pressed="${t.id === game.takerId}" class="min-w-0 flex-1 text-left p-1">
@@ -35,7 +38,6 @@ function renderTakers() {
       ${iconButton('edit-taker', t.id, 'pencil', 'Editar cobrador')}${iconButton('delete-taker', t.id, 'trash-2', 'Excluir cobrador', true)}
     </li>`).join('') : emptyItem('Nenhum cobrador cadastrado.');
 
-  const taker = currentTaker();
   $('takerEmpty').hidden = !!taker;
   $('takerDetail').hidden = !taker;
   if (!taker) return;

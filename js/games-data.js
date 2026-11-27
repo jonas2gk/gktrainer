@@ -15,8 +15,6 @@ const FEET = { right: 'Destro', left: 'Canhoto', both: 'Ambidestro', unknown: 'N
 const ZONES = ['Alto esquerdo', 'Alto centro', 'Alto direito', 'Meio esquerdo', 'Meio centro', 'Meio direito',
   'Baixo esquerdo', 'Baixo centro', 'Baixo direito'];
 
-const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
-const recordId = (v) => typeof v === 'string' && v ? v.slice(0, 80) : uid();
 const has = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
 function intIn(v, min, max) {
   const n = numberIn(v, min, max);

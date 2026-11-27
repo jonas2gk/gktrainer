@@ -5,6 +5,7 @@ function renderData() {
   renderDashboard();
   renderHistory();
   renderHealth();
+  renderNutrition();
   refreshIcons();
 }
 
@@ -49,10 +50,12 @@ function toggleCheck(key) {
     state.daily[today] = next;
     state.selectedDay = null;
     renderDashboard();
+    renderNutrition();
     refreshIcons();
     const btn = document.querySelector(`[data-check="${key}"]`);
-    if (btn) btn.focus({ preventScroll: true });
+    if (btn && state.view === 'dashboard') btn.focus({ preventScroll: true });
   }).catch((err) => { console.error(err); toast('Não foi possível salvar o checklist.'); });
+  return checkQueue;
 }
 
 function bindEvents() {
@@ -131,6 +134,7 @@ function bindEvents() {
     if ($('fDate').value === state.today && !state.editingId) $('fDate').value = today;
     $('fDate').max = today;
     rollHealthDates(state.today, today);
+    rollNutritionDates(state.today, today);
     state.today = today;
     state.selectedDay = null;
     renderData();
@@ -158,10 +162,12 @@ async function init() {
   }
   bindEvents();
   bindHealthEvents();
+  bindNutritionEvents();
   renderPlaceholders();
   renderTypeTabs();
   resetForm();
   setupHealth();
+  setupNutrition();
   renderPhase();
   showView(location.hash.slice(1) || 'dashboard');
   renderData();

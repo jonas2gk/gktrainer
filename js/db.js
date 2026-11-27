@@ -16,9 +16,9 @@ const DB = {
         }
         if (!db.objectStoreNames.contains('daily')) db.createObjectStore('daily', { keyPath: 'date' });
         if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
-        // Versão 2: Saúde & Lesões
-        HEALTH_STORES.forEach((name) => {
-          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: name === 'sleep' ? 'date' : 'id' });
+        // Versão 2: Saúde & Lesões · Versão 3: Nutrição
+        DATA_STORES.forEach((name) => {
+          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: keyOf(name) });
         });
       };
       req.onsuccess = () => {

@@ -6,9 +6,10 @@ async function exportJSON() {
     await loadState();
     const payload = {
       app: 'GK Trainer', version: DB_VERSION, exportedAt: new Date().toISOString(),
-      data: { workouts: state.workouts, daily: Object.values(state.daily), settings: [{ key: 'phase', value: state.phase }] }
+      data: { workouts: state.workouts, daily: Object.values(state.daily),
+        settings: [{ key: 'phase', value: state.phase }, { key: 'waterGoal', value: state.waterGoal }] }
     };
-    HEALTH_STORES.forEach((s) => { payload.data[s] = healthRecords(s); });
+    DATA_STORES.forEach((s) => { payload.data[s] = storeRecords(s); });
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     const now = new Date();
@@ -38,24 +39,30 @@ async function importJSON(file) {
     const clean = {
       workouts: data.workouts.map(normalizeWorkout).filter(Boolean),
       daily: data.daily.map(normalizeDaily).filter(Boolean),
-      settings: (Array.isArray(data.settings) ? data.settings : []).filter((s) => s && s.key === 'phase' && PHASES[s.value]).map((s) => ({ key: 'phase', value: s.value }))
+      settings: (Array.isArray(data.settings) ? data.settings : []).map(normalizeSetting).filter(Boolean)
     };
-    const health = HEALTH_STORES.filter((s) => Array.isArray(data[s]));
-    health.forEach((s) => { clean[s] = data[s].map(HEALTH_NORMALIZERS[s]).filter(Boolean); });
-    const lists = ['workouts', 'daily', ...health];
+    const present = DATA_STORES.filter((s) => Array.isArray(data[s]));
+    present.forEach((s) => { clean[s] = data[s].map(NORMALIZERS[s]).filter(Boolean); });
+    const lists = ['workouts', 'daily', ...present];
     const valid = lists.reduce((n, s) => n + clean[s].length, 0);
     const skipped = lists.reduce((n, s) => n + data[s].length, 0) - valid;
     if (skipped && !valid) throw new Error('Nenhum registro válido no arquivo.');
-    const healthCount = health.reduce((n, s) => n + clean[s].length, 0);
-    const healthText = health.length ? `, ${plural(healthCount, 'registro de saúde', 'registros de saúde')}` : '';
-    const keepText = health.length < HEALTH_STORES.length ? ' Dados de saúde ausentes no arquivo serão mantidos.' : '';
+    const countText = (group, label) => {
+      const found = group.filter((s) => present.includes(s));
+      const n = found.reduce((sum, s) => sum + clean[s].length, 0);
+      return found.length ? `, ${plural(n, `registro de ${label}`, `registros de ${label}`)}` : '';
+    };
+    const extraText = countText(HEALTH_STORES, 'saúde') + countText(NUTRITION_STORES, 'nutrição');
+    const keepText = present.length < DATA_STORES.length ? ' Dados de saúde ou nutrição ausentes no arquivo serão mantidos.' : '';
 
     const mode = await ask('Importar backup',
-      `Encontrados: ${plural(clean.workouts.length, 'treino', 'treinos')}, ${plural(clean.daily.length, 'checklist', 'checklists')}${healthText}${skipped ? ` (${skipped} inválidos serão ignorados)` : ''}. "Mesclar" mantém os dados atuais e atualiza os repetidos. "Substituir" apaga os dados atuais.${keepText}`,
+      `Encontrados: ${plural(clean.workouts.length, 'treino', 'treinos')}, ${plural(clean.daily.length, 'checklist', 'checklists')}${extraText}${skipped ? ` (${skipped} inválidos serão ignorados)` : ''}. "Mesclar" mantém os dados atuais e atualiza os repetidos. "Substituir" apaga os dados atuais.${keepText}`,
       [{ label: 'Substituir', value: 'replace', danger: true }, { label: 'Mesclar', value: 'merge' }]);
     if (!mode) return;
     const replace = mode === 'replace';
-    if (!replace) clean.settings = []; // mesclagem preserva a fase atual
+    if (!replace) clean.settings = []; // mesclagem preserva a fase e a meta atuais
+    // Backup antigo não tem meta de água: mantém a atual ao substituir
+    else if (!clean.settings.some((s) => s.key === 'waterGoal')) clean.settings.push({ key: 'waterGoal', value: state.waterGoal });
 
     await DB.restore(clean, replace);
     if (DB.conn) {
@@ -65,18 +72,24 @@ async function importJSON(file) {
       clean.workouts.forEach((w) => byId.set(w.id, w));
       state.workouts = [...byId.values()];
       sortWorkouts();
-      if (replace) { state.daily = {}; state.phase = clean.settings[0] ? clean.settings[0].value : 'season'; }
+      const setting = (key) => clean.settings.find((s) => s.key === key);
+      if (replace) {
+        state.daily = {};
+        state.phase = setting('phase') ? setting('phase').value : 'season';
+        state.waterGoal = setting('waterGoal').value;
+      }
       clean.daily.forEach((d) => { state.daily[d.date] = d; });
-      health.forEach((s) => {
-        const key = s === 'sleep' ? 'date' : 'id';
-        const merged = new Map((replace ? [] : healthRecords(s)).map((r) => [r[key], r]));
+      present.forEach((s) => {
+        const key = keyOf(s);
+        const merged = new Map((replace ? [] : storeRecords(s)).map((r) => [r[key], r]));
         clean[s].forEach((r) => merged.set(r[key], r));
-        setHealthState(s, [...merged.values()]);
+        setStoreState(s, [...merged.values()]);
       });
     }
     state.selectedDay = null;
     resetForm();
     resetHealthForms();
+    resetNutritionForms();
     renderPhase();
     renderData();
     toast('Backup restaurado.');

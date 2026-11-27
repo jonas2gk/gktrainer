@@ -91,28 +91,68 @@ function normalizeRehab(r) {
   };
 }
 
-const HEALTH_NORMALIZERS = { pain: normalizePain, sleep: normalizeSleep, mobility: normalizeTest, rehab: normalizeRehab };
-const newestFirst = (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt;
-
-function setHealthState(store, records) {
-  if (store === 'sleep') {
-    state.sleep = Object.fromEntries(records.map((s) => [s.date, s]));
-    return;
-  }
-  state[store] = [...records].sort(store === 'rehab'
-    ? (a, b) => b.startDate.localeCompare(a.startDate) || b.createdAt - a.createdAt : newestFirst);
+function normalizeIntake(n) {
+  if (!n || typeof n !== 'object' || !isDateKey(n.date)) return null;
+  const ids = (v) => Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 80)))].slice(0, 100) : [];
+  const water = numberIn(n.water, 0, 20000);
+  return { date: n.date, water: water === null ? 0 : Math.round(water), supplements: ids(n.supplements), meals: ids(n.meals) };
 }
 
-const healthRecords = (store) => store === 'sleep' ? Object.values(state.sleep) : state[store];
+function normalizeSupplement(s) {
+  if (!s || typeof s !== 'object' || !text(s.name, 40)) return null;
+  return { id: recordId(s.id), name: text(s.name, 40), dose: text(s.dose, 40), time: text(s.time, 40), createdAt: Number(s.createdAt) || Date.now() };
+}
+
+function normalizeMeal(m) {
+  if (!m || typeof m !== 'object' || !text(m.title, 60) || !MEAL_MOMENTS.includes(m.moment)) return null;
+  return { id: recordId(m.id), moment: m.moment, title: text(m.title, 60), items: text(m.items, 500), createdAt: Number(m.createdAt) || Date.now() };
+}
+
+function normalizeBody(b) {
+  if (!b || typeof b !== 'object' || !isDateKey(b.date)) return null;
+  const weight = numberIn(b.weight, 20, 250);
+  if (weight === null) return null;
+  return { date: b.date, weight, fat: numberIn(b.fat, 2, 70), waist: numberIn(b.waist, 30, 200), notes: text(b.notes, 500) };
+}
+
+function normalizeSetting(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (s.key === 'phase') return PHASES[s.value] ? { key: 'phase', value: s.value } : null;
+  const goal = s.key === 'waterGoal' ? numberIn(s.value, 500, 10000) : null;
+  return goal === null ? null : { key: 'waterGoal', value: Math.round(goal) };
+}
+
+const NORMALIZERS = {
+  pain: normalizePain, sleep: normalizeSleep, mobility: normalizeTest, rehab: normalizeRehab,
+  intake: normalizeIntake, supplements: normalizeSupplement, meals: normalizeMeal, body: normalizeBody
+};
+const newestFirst = (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt;
+
+function setStoreState(store, records) {
+  if (DATE_KEYED.includes(store)) {
+    state[store] = Object.fromEntries(records.map((r) => [r.date, r]));
+    return;
+  }
+  const order = {
+    rehab: (a, b) => b.startDate.localeCompare(a.startDate) || b.createdAt - a.createdAt,
+    supplements: (a, b) => a.createdAt - b.createdAt,
+    meals: (a, b) => MEAL_MOMENTS.indexOf(a.moment) - MEAL_MOMENTS.indexOf(b.moment) || a.createdAt - b.createdAt
+  };
+  state[store] = [...records].sort(order[store] || newestFirst);
+}
+
+const storeRecords = (store) => DATE_KEYED.includes(store) ? Object.values(state[store]) : state[store];
 
 async function loadState() {
   if (!DB.conn) return;
-  const [workouts, daily, settings, ...health] = await Promise.all(STORES.map((s) => DB.getAll(s)));
-  HEALTH_STORES.forEach((s, i) => setHealthState(s, health[i].map(HEALTH_NORMALIZERS[s]).filter(Boolean)));
+  const [workouts, daily, settings, ...rest] = await Promise.all(STORES.map((s) => DB.getAll(s)));
+  DATA_STORES.forEach((s, i) => setStoreState(s, rest[i].map(NORMALIZERS[s]).filter(Boolean)));
   state.workouts = workouts.map(normalizeWorkout).filter(Boolean);
   sortWorkouts();
   state.daily = {};
   daily.map(normalizeDaily).filter(Boolean).forEach((d) => { state.daily[d.date] = d; });
   const phase = settings.find((s) => s.key === 'phase');
   state.phase = phase && PHASES[phase.value] ? phase.value : 'season';
+  const goal = settings.map(normalizeSetting).find((s) => s && s.key === 'waterGoal');
+  state.waterGoal = goal ? goal.value : DEFAULT_WATER_GOAL;
 }

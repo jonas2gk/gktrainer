@@ -2,9 +2,14 @@
 
 /* ================= Configuração ================= */
 const DB_NAME = 'GK Trainer_DB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const HEALTH_STORES = ['pain', 'sleep', 'mobility', 'rehab'];
-const STORES = ['workouts', 'daily', 'settings', ...HEALTH_STORES];
+const NUTRITION_STORES = ['intake', 'supplements', 'meals', 'body'];
+const DATA_STORES = [...HEALTH_STORES, ...NUTRITION_STORES];
+const STORES = ['workouts', 'daily', 'settings', ...DATA_STORES];
+/* Stores com um registro por dia; as demais usam "id" */
+const DATE_KEYED = ['sleep', 'intake', 'body'];
+const keyOf = (store) => DATE_KEYED.includes(store) ? 'date' : 'id';
 
 const PHASES = {
   offseason: { label: 'Fora de Temporada', short: 'Off-season', icon: 'sun',
@@ -34,9 +39,7 @@ const VIEWS = [
     desc: 'Registro de partidas e desempenho do goleiro.',
     modules: ['Ficha da partida', 'Defesas e gols sofridos', 'Mapa de finalizações', 'Estudo de cobradores de pênalti'] },
   { id: 'saude', label: 'Saúde & Lesões', short: 'Saúde', icon: 'heart-pulse' },
-  { id: 'nutricao', label: 'Nutrição', short: 'Nutrição', icon: 'apple',
-    desc: 'Hidratação, suplementação e rotina alimentar.',
-    modules: ['Controle de água', 'Suplementos', 'Refeições de dia de jogo', 'Histórico corporal'] },
+  { id: 'nutricao', label: 'Nutrição', short: 'Nutrição', icon: 'apple' },
   { id: 'metas', label: 'Metas & Evolução', short: 'Metas', icon: 'target',
     desc: 'Objetivos, testes físicos e gráficos de progresso.',
     modules: ['Metas por fase', 'Testes de salto e agilidade', 'Gráficos de carga', 'Conquistas'] }
@@ -85,3 +88,21 @@ const MOBILITY_TESTS = {
   shoulder: { label: 'Flexão de ombro', unit: '°', sides: true, better: 'up', min: 0, max: 220,
     how: 'Deitado, lombar apoiada: ângulo do braço elevado acima da cabeça.' }
 };
+
+/* ================= Nutrição ================= */
+const NUTRITION_TABS = [
+  { id: 'agua', label: 'Água', short: 'Água', icon: 'droplets' },
+  { id: 'suplementos', label: 'Suplementos', short: 'Suplem.', icon: 'pill' },
+  { id: 'refeicoes', label: 'Refeições de jogo', short: 'Refeições', icon: 'utensils' },
+  { id: 'corpo', label: 'Histórico corporal', short: 'Corpo', icon: 'scale' }
+];
+const DEFAULT_WATER_GOAL = 2500; // ml, ajustável na tela
+const MEAL_MOMENTS = ['Véspera', 'Café da manhã', '3 a 4 h antes', '1 h antes', 'Intervalo', 'Logo após o jogo', 'Jantar pós-jogo'];
+/* Modelo opcional e genérico, para o goleiro editar */
+const MEAL_TEMPLATE = [
+  { moment: 'Véspera', title: 'Jantar', items: 'Arroz, massa ou batata, uma proteína magra e legumes.' },
+  { moment: '3 a 4 h antes', title: 'Refeição principal', items: 'Carboidrato de fácil digestão e proteína magra, com pouca gordura.' },
+  { moment: '1 h antes', title: 'Lanche leve', items: 'Fruta ou pão com geleia e água.' },
+  { moment: 'Intervalo', title: 'Reposição', items: 'Água ou bebida esportiva em pequenos goles.' },
+  { moment: 'Logo após o jogo', title: 'Recuperação', items: 'Proteína e carboidrato, mais líquidos.' }
+];

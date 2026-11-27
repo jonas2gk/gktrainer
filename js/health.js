@@ -44,8 +44,8 @@ function validDate(key) {
 async function saveHealth(store, record) {
   try {
     await DB.put(store, record);
-    const key = store === 'sleep' ? 'date' : 'id';
-    setHealthState(store, healthRecords(store).filter((r) => r[key] !== record[key]).concat(record));
+    const key = keyOf(store);
+    setStoreState(store, storeRecords(store).filter((r) => r[key] !== record[key]).concat(record));
     renderHealth();
     refreshIcons();
     return true;
@@ -61,8 +61,8 @@ async function removeHealth(store, id, title, description) {
   if (!ok) return false;
   try {
     await DB.delete(store, id);
-    const key = store === 'sleep' ? 'date' : 'id';
-    setHealthState(store, healthRecords(store).filter((r) => r[key] !== id));
+    const key = keyOf(store);
+    setStoreState(store, storeRecords(store).filter((r) => r[key] !== id));
     renderHealth();
     refreshIcons();
     toast('Registro excluído.');
